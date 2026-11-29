@@ -63,8 +63,12 @@ const chips = i => Y.attrsOf(i).map(a => `<em class="at a-${a}">${a}</em>`).join
 const rchip = r => `<em class="rk r-${r}">${r}</em>`;
 const appsWeek = i => { const m = S.counts[i] || {}, w = Y.wk(td()); let n = 0; for (let k = 0; k < 7; k++) n += m[Y.add(w, k)] || 0; return n; };
 const segc = (key, opts, cls) => `<div class="seg ${cls || ""}">${opts.map(o => `<button class="${String(U[key]) === String(o[0]) ? "on" : ""}" onclick="A.seg('${key}','${o[0]}')">${o[1]}</button>`).join("")}</div>`;
+/* weights: one formatter for the whole app, in the phone's own number format (78,8 in Germany) */
+const KGF = (() => { try { return new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 2 }); } catch (e) { return null; } })();
+const kgf = v => (KGF ? KGF.format(v) : (Math.round(v * 100) / 100).toFixed(1));
+const kgd = v => (v > 0 ? "+" : v < 0 ? "−" : "±") + kgf(Math.abs(v));
 const mon = i => D.monsters[i];
-const emb = (i, size, extra) => { const m = mon(i); return ART.emblem(Object.assign({ form: m.form, hue: m.hue, stage: m.stage, rank: m.rank, size }, extra || {})); };
+const emb = (i, size, extra) => { const m = mon(i), L = W.M[i]; return ART.emblem(Object.assign({ form: m.form, hue: m.hue, eye: L.e, env: L.env, mod: L.mod, stage: m.stage, rank: m.rank, size }, extra || {})); };
 const auraToday = () => { const x = S.drunk.filter(z => z.d === td()).pop(); const p = x && W.POT.find(q => q.k === x.p); return p ? p.c : null; };
 
 /* ---------- sound (optional) ---------- */
@@ -287,12 +291,13 @@ const A = window.A = {
   },
   stepGoal() { const v = Math.round(+String(prompt("Daily step goal", S.stepGoal) || "").replace(/[^\d]/g, "")); if (v >= 1000 && v <= 50000) act(() => (S.stepGoal = v)); },
   weight() {
-    const v = parseFloat(String($("wv").value).replace(",", ".")), d = $("wd").value || td();
-    if (!(v > 20 && v < 400)) { $("wv").focus(); return; }
-    S.weights[d] = Math.round(v * 10) / 10; save(); D = derive(); render();
+    const raw = $("wv").value, v = Y.parseDecimal(raw), d = $("wd").value || td();
+    if (!(v > 20 && v < 400)) { toast("SYSTEM", raw.trim() ? `Couldn't read "${esc(raw.trim())}" as a weight. Type it like ${kgf(78.8)} or 78.8.` : "Type your weight first.", "warn", true); $("wv").focus(); return; }
+    S.weights[d] = Y.kg2(v); save(); D = derive(); render();
   },
+  wkey(e) { if (e.key === "Enter") { e.preventDefault(); A.weight(); } },
   delW(d) { delete S.weights[d]; save(); D = derive(); render(); },
-  goal() { const v = parseFloat(String(prompt("Target weight in kg", S.goal || 75) || "").replace(",", ".")); if (v > 20 && v < 400) { S.goal = Math.round(v * 10) / 10; save(); render(); } },
+  goal() { const a = prompt("Target weight in kg", kgf(S.goal || 75)); if (a === null) return; const v = Y.parseDecimal(a); if (v > 20 && v < 400) { S.goal = Y.kg2(v); save(); render(); } else toast("SYSTEM", "Couldn't read that target. Type it like " + kgf(75.5) + " or 75.5.", "warn", true); },
   wr(n) { U.wr = n; render(); },
   more() { U.logDays += 30; render(); },
   copyBackup() {
@@ -377,10 +382,10 @@ function qrow(i) {
 }
 function fitnessCard() {
   const r = D.hab[FIT], l = FT.last, t = td(), st = S.steps[t], goal = S.stepGoal;
-  const info = l ? (l.date === t ? `Today: ${esc(l.n || "Workout")}${l.pr && l.pr.length ? " · critical hit" : ""}` : `Last battle: ${esc(l.n || "Workout")} · ${fdate(l.date)}`) : "Log workouts in Training. Each one is a battle with the Iron Golem.";
+  const info = l ? (l.date === t ? `Today: ${esc(l.n || "Workout")}${l.pr && l.pr.length ? " · critical hit" : ""}` : `Last battle: ${esc(l.n || "Workout")} · ${fdate(l.date)}`) : `Log workouts in Training. Each one is a battle with ${esc(mon(FIT).name)}.`;
   return `<div class="card win fitc"><div class="row"><div class="grow"><b class="f">Training grounds</b><p style="margin:2px 0 0">${info}</p></div><button class="btn sm" onclick="A.training()">Open</button></div>
     <div class="fitrow"><span>Iron Warden</span>${bar(Math.min(r.week, r.target), r.target, "boss")}<b class="f">${Math.min(r.week, r.target)}/${r.target}</b></div>
-    <div class="fitrow"><span>Shadow Stalker</span>${bar(st ? st.v : 0, goal, "agi")}<b class="f">${st ? fmt(st.v) : 0}</b></div></div>`;
+    <div class="fitrow"><span>${esc(mon(STEP).name)}</span>${bar(st ? st.v : 0, goal, "agi")}<b class="f">${st ? fmt(st.v) : 0}</b></div></div>`;
 }
 function viewSystem() {
   const t = td(), vis = H.map((_, i) => i).filter(i => !Y.hidden(S, i)), now = nowGroup();
@@ -481,8 +486,8 @@ function viewHunt() {
   const card = i => {
     const m = mon(i), unk = !m.defeats;
     const pips = [0, 1, 2, 3].map(k => `<i class="${m.peak >= k ? "on" : ""} ${m.stage === k ? "cur" : ""}"></i>`).join("");
-    return `<button class="mc ${unk ? "unk" : ""}" onclick="A.openM(${i})">${unk ? ART.emblem({ form: m.form, unknown: 1, size: 64 }) : emb(i, 64)}
-      <b>${unk ? "???" : esc(m.stageName)}</b><small>${esc(H[i].n)}</small>
+    return `<button class="mc ${unk ? "unk" : ""}" onclick="A.openM(${i})">${unk ? ART.emblem({ form: m.form, mod: W.M[i].mod, unknown: 1, size: 84 }) : emb(i, 84)}
+      <b>${unk ? "???" : esc(m.stageName)}</b><small class="mc-t">${unk ? "Undiscovered · tap to study" : esc(W.M[i].t)}</small><small>${esc(H[i].n)}</small>
       <span class="mc-f">${rchip(m.rank)}<span>${unk ? "Undiscovered" : fmt(m.defeats) + " slain"}</span></span><span class="pips">${pips}</span></button>`;
   };
   const bossesSeen = W.DUN.map(d => { const runs = D.dungeons.filter(x => x.run.k === d.k), won = runs.filter(x => x.cleared).length;
@@ -494,22 +499,68 @@ function viewHunt() {
     <div class="h2">Dungeon bosses</div><div class="best">${bossesSeen}</div>
     ${recent.length ? `<div class="h2">Evolution log</div><div class="card">${recent.map(e => `<div class="tg"><span>${esc(e.name)}</span><small class="muted">${fdate(e.d)}</small></div>`).join("")}</div>` : ""}</div>`;
 }
+/* A monster's strength, for display only: it grows with every miss or slip and weakens with every
+   day you hold the line (last 14 days; weekly habits: sessions in the last 4 weeks against the target). */
+function grip(i) {
+  const r = D.hab[i], t = td();
+  if (r.t === "w") {
+    const from = Y.add(t, -27), n = (r.dates || []).filter(d => d >= from && d <= t).length, need = r.target * 4;
+    if (!(r.dates || []).length) return { v: 100, none: 1, win: 0, loss: 0 };
+    return { v: Math.max(0, Math.round(100 - (100 * n) / need)), win: n, loss: Math.max(0, need - n), weeks: 1 };
+  }
+  let win = 0, loss = 0, n = 0;
+  for (let k = 0; k < 14; k++) {
+    const d = Y.add(t, -k), x = Y.dayStatus(V, i, d, t);
+    if (x === "rest" || x === "off" || x === "paused" || x === "future" || x === "open") continue;
+    n++; if (x === "done" || x === "clean") win++; else if (x === "miss" || x === "slip") loss++;
+  }
+  if (!win && !loss) return { v: 100, none: 1, win, loss, n };
+  return { v: n ? Math.round((100 * (n - win)) / n) : 100, win, loss, n };
+}
+const gripName = g => (g.none ? "Unchallenged" : g.v >= 75 ? "Ascendant" : g.v >= 50 ? "Strong" : g.v >= 25 ? "Wounded" : g.v > 0 ? "Broken" : "Fading");
+const ORN = `<svg class="bx-orn" viewBox="0 0 240 14" aria-hidden="true"><path d="M0 7H96M144 7H240" stroke="currentColor" stroke-width=".8"/><path d="M120 1L128 7L120 13L112 7Z" fill="none" stroke="currentColor"/><circle cx="120" cy="7" r="1.6" fill="currentColor"/><path d="M100 7L106 4V10ZM140 7L134 4V10Z" fill="currentColor"/></svg>`;
 function monsterSheet(i) {
-  const m = mon(i), r = D.hab[i], unk = !m.defeats, evo = m.evo, u = r.t === "w" ? "weeks" : "days";
-  const ladder = m.names.map((n, k) => `<div class="ev ${m.peak >= k ? "on" : ""} ${m.stage === k ? "cur" : ""}">${ART.emblem({ form: m.form, hue: m.hue, stage: k, rank: m.rank, size: 46, unknown: m.peak < k })}
-    <b>${m.peak >= k ? esc(n) : "???"}</b><small>${k ? evo[k - 1] + " " + u : "base"}${m.evoDates[k - 1] ? " · " + fdate(m.evoDates[k - 1]) : ""}</small></div>`).join("");
-  const last = (r.t === "q" ? r.clean : r.dates).slice(-12).reverse();
-  return `<div><button class="back" onclick="A.closeSheet()">‹ Back</button>
-    <div class="mhead">${unk ? ART.emblem({ form: m.form, unknown: 1, size: 120 }) : emb(i, 120)}<div><h1>${unk ? "???" : esc(m.stageName)}</h1><p class="sub" style="margin:2px 0 6px">${esc(H[i].n)} ${rchip(m.rank)} <span class="xp">+${r.xp} XP</span></p>${chips(i)}</div></div>
-    <div class="card lore"><p>${unk ? "This monster hasn't shown itself yet. Complete the quest once to reveal it." : esc(m.lore)}</p></div>
-    <div class="g3"><div class="tile"><b>${fmt(m.defeats)}</b><span>${r.t === "q" ? "clean days" : "defeats"}</span></div><div class="tile"><b>${r.cur}</b><span>current ${u}</span></div><div class="tile"><b>${r.best}</b><span>best ${u}</span></div></div>
-    <div class="h2">Evolution</div><div class="evl">${ladder}</div>
-    <p class="hint" style="text-align:left">Evolutions are milestone victories: each one drops a Rift Core, the ancient form drops an Ancient Core and a title. A broken streak sends the monster back to its base form, but every victory stays in your history.</p>
-    ${last.length ? `<div class="h2">Recent victories</div><div class="card">${last.map(d => `<div class="tg"><span>${fdate(d, { weekday: "short", day: "numeric", month: "short" })}</span><small class="muted">${synced(i, d) ? "synced" : r.t === "q" ? "clean day" : "manual"}</small></div>`).join("")}</div>` : ""}
-    <div class="h2">Customise</div><div class="card"><label class="lb" style="margin-top:0">Monster name</label><input class="in" style="width:100%" maxlength="40" value="${esc(S.mname[i] || "")}" placeholder="${esc(W.M[i].n)}" onchange="A.mname(${i},this.value)">
-      <label class="lb">Description</label><textarea class="in" rows="3" style="width:100%" maxlength="240" placeholder="${esc(W.M[i].lore)}" onchange="A.mlore(${i},this.value)">${esc(S.mlore[i] || "")}</textarea>
+  const m = mon(i), r = D.hab[i], L = W.M[i], evo = m.evo, u = r.t === "w" ? "weeks" : "days", q = r.t === "q";
+  const un = n => (r.t === "w" ? (n === 1 ? "week" : "weeks") : n === 1 ? "day" : "days"), g = grip(i), gn = gripName(g), nextEvo = evo.find(x => x > r.cur), slain = !q && r.done;
+  const custom = (S.mlore[i] || "").trim(), cname = (S.mname[i] || "").trim();
+  const ladder = m.names.map((n, k) => `<div class="ev ${m.peak >= k ? "on" : ""} ${m.stage === k ? "cur" : ""}">${ART.emblem({ form: m.form, hue: m.hue, eye: L.e, env: L.env, mod: L.mod, stage: k, rank: m.rank, size: 64, unknown: m.peak < k })}
+    <b>${m.peak >= k ? esc(n) : "???"}</b><small>${k ? evo[k - 1] + " " + u : "base form"}${m.evoDates[k - 1] ? " · " + fdate(m.evoDates[k - 1]) : ""}</small></div>`).join("");
+  const last = (q ? r.clean : r.dates).slice(-10).reverse();
+  const cost = [["body", "Body"], ["mind", "Mind"], ["will", "Discipline"], ["future", "Future"]].map(([k, n]) => `<div class="bx-c"><dt>${n}</dt><dd>${esc(L.cost[k])}</dd></div>`).join("");
+  const sub = g.none ? "No battles recorded yet. Its full strength is waiting for you."
+    : g.weeks ? `${g.win} of ${g.win + g.loss} sessions in the last four weeks. Every session takes power from it.`
+    : `${g.win} of the last ${g.n} days won${g.loss ? `, ${g.loss} ${g.loss === 1 ? (q ? "slip" : "miss") : q ? "slips" : "misses"}` : ""}. Every ${q ? "slip" : "miss"} feeds it; every day of discipline weakens it.`;
+  return `<article class="bx" style="--mh:${L.h};--me:${L.e == null ? L.h : L.e}">
+    <button class="bx-x" onclick="A.closeSheet()" aria-label="Close the bestiary">✕</button>
+    <header class="bx-hero"><div class="bx-art">${ART.emblem({ form: m.form, hue: m.hue, eye: L.e, env: L.env, mod: L.mod, stage: m.stage, rank: m.rank, size: 560, hero: 1 })}${slain ? `<div class="bx-stamp">Defeated today</div>` : ""}</div>
+      <div class="bx-plate"><div class="bx-kick">Bestiary of Varenthal · No. ${String(i + 1).padStart(2, "0")} · ${m.rank}-Rank</div>
+        <h1 class="bx-name">${esc(m.stageName)}</h1>
+        <div class="bx-title">${esc(cname ? "Your name for this foe" : L.t)}${m.stage ? ` · ${["", "Evolved", "Lord", "Ancient"][m.stage]} form` : ""}</div>
+        <div class="bx-vice"><span>Embodies</span><b>${esc(L.vice)}</b></div>
+        <div class="bx-habit">Defeated by <button onclick="A.openH(${i})">${esc(H[i].n)} ›</button> ${chips(i)}</div></div></header>
+
+    <section class="bx-power"><div class="bx-ph"><span>Its strength</span><b class="g-${gn.toLowerCase()}">${gn}${g.none ? "" : " · " + g.v + "%"}</b></div>
+      <div class="bx-meter"><i style="width:${g.none ? 100 : Math.max(3, g.v)}%"></i></div><p>${sub}</p>
+      <div class="bx-stats"><div><b>${r.cur}</b><span>current ${un(r.cur)}</span></div><div><b>${r.best}</b><span>best ${un(r.best)}</span></div><div><b>${fmt(m.defeats)}</b><span>${q ? (m.defeats === 1 ? "clean day" : "clean days") : m.defeats === 1 ? "defeat" : "defeats"}</span></div>
+        <div><b>${nextEvo ? nextEvo - r.cur : "✦"}</b><span>${nextEvo ? un(nextEvo - r.cur) + " to its next form" : "ancient form reached"}</span></div></div>
+      <p class="bx-today">${slain ? `Today: <b>defeated</b>. +${r.xp} XP` : q ? `Each clean day holds it back. +${r.xp} XP per day` : `Defeat it today: +${r.xp} XP`}${m.defeats ? "" : " · Not yet defeated"}</p></section>
+
+    ${ORN}
+    <section class="bx-s"><h3>The Legend</h3><p class="bx-drop">${esc(L.look)}</p><p>${esc(L.sym)}</p>${custom ? `<blockquote class="bx-own"><span>In your own words</span>${esc(custom)}</blockquote>` : ""}</section>
+    <section class="bx-s"><h3>Its Temptation</h3><p>${esc(L.lure)}</p></section>
+    <section class="bx-s"><h3>What It Takes From You</h3><dl class="bx-cost">${cost}</dl></section>
+    <section class="bx-s"><h3>Why It Must Fall</h3><p class="bx-why">${esc(L.why)}</p></section>
+    ${L.rite ? `<section class="bx-s bx-rite"><h3>Counter-Spell</h3><p>${esc(L.rite)}</p></section>` : ""}
+    <section class="bx-s bx-win"><h3>Victory</h3><p>${esc(L.win)}</p></section>
+    ${ORN}
+    <section class="bx-s"><h3>Its Forms</h3><div class="evl bx-evl">${ladder}</div>
+      <p class="bx-note">The longer your streak, the stronger the form you face and defeat. Each evolution drops a Rift Core; the ancient form drops an Ancient Core and the title “Slayer of ${esc(m.names[3])}”. A broken streak sends it back to its base form, but every victory stays in your history.</p></section>
+    ${last.length ? `<section class="bx-s"><h3>Recent Victories</h3><div class="bx-log">${last.map(d => `<div><span>${fdate(d, { weekday: "short", day: "numeric", month: "short" })}</span><small>${synced(i, d) ? "synced" : q ? "clean day" : "manual"}</small></div>`).join("")}</div></section>` : ""}
+    <details class="bx-cust"><summary>Customise this monster</summary><div class="card"><label class="lb" style="margin-top:0">Monster name</label><input class="in" style="width:100%" maxlength="40" value="${esc(S.mname[i] || "")}" placeholder="${esc(L.n)}" onchange="A.mname(${i},this.value)">
+      <label class="lb">Your own words about it (shown under the legend)</label><textarea class="in" rows="3" style="width:100%" maxlength="240" placeholder="${esc(L.lore)}" onchange="A.mlore(${i},this.value)">${esc(S.mlore[i] || "")}</textarea>
       <label class="lb">Rank (sets the XP per defeat)</label><div class="seg sm" style="margin:4px 0 0">${Object.keys(W.RANK).map(k => `<button class="${m.rank === k ? "on" : ""}" onclick="A.setRank(${i},'${k}')">${k} ${W.RANK[k]}</button>`).join("")}</div>
-      <div class="row" style="margin-top:12px"><button class="btn ghost sm" onclick="A.openH(${i})">Quest history</button><button class="btn ghost sm" onclick="A.mreset(${i})">Reset to default</button></div></div></div>`;
+      <div class="row" style="margin-top:12px"><button class="btn ghost sm" onclick="A.openH(${i})">Quest history</button><button class="btn ghost sm" onclick="A.mreset(${i})">Reset to default</button></div></div></details>
+    <button class="btn ghost bx-close" onclick="A.closeSheet()">Close the bestiary</button></article>`;
 }
 
 /* ---------- HUNTER tab ---------- */
@@ -603,15 +654,15 @@ function viewFitness() {
   const days = []; for (let k = 13; k >= 0; k--) days.push(Y.add(t, -k));
   const maxS = Math.max(S.stepGoal, ...days.map(d => (S.steps[d] || {}).v || 0));
   const st = S.steps[t];
-  return `<div class="card win fitc"><div class="row"><div class="grow"><b class="f">Training</b><p style="margin:2px 0 0">Log workouts there. Each workout day defeats the Iron Golem and strikes the weekly Iron Warden.</p></div><button class="btn sm" onclick="A.training()">Open Training</button></div></div>
+  return `<div class="card win fitc"><div class="row"><div class="grow"><b class="f">Training</b><p style="margin:2px 0 0">Log workouts there. Each workout day defeats ${esc(mon(FIT).name)} and strikes the weekly Iron Warden.</p></div><button class="btn sm" onclick="A.training()">Open Training</button></div></div>
     <div class="g3"><div class="tile"><b>${r.week}/${r.target}</b><span>this week</span></div><div class="tile"><b>${mCount}</b><span>this month</span></div><div class="tile"><b>${prDays}</b><span>PR days</span></div></div>
     <div class="h2">Recent battles</div><div class="card">${ses.length ? ses.slice(0, 10).map(x => `<div class="tg"><span><b class="f">${esc(x.n || "Workout")}</b><br><small class="muted">${fdate(x.date, { weekday: "short", day: "numeric", month: "short" })}${x.pr && x.pr.length ? " · critical hit: " + x.pr.map(esc).join(", ") : ""}</small></span><span class="sync">synced</span></div>`).join("")
       : "<p>No workouts in Training yet. Moved your history from the old Fitness app? Import it in Training under ⚙.</p>"}</div>
     ${cal.length ? `<div class="h2">Calisthenics this week</div><div class="card">${cal.slice().reverse().map(c => `<div class="tg"><span>${esc(c.n)}</span><small class="muted">${fdate(c.d)} · +${Y.CAL_XP} XP</small></div>`).join("")}</div>` : ""}
-    <div class="h2">Steps · the Shadow Stalker</div>
+    <div class="h2">Steps · ${esc(mon(STEP).name)}</div>
     <div class="card"><div class="wi"><input class="in big" id="sv" type="number" inputmode="numeric" placeholder="${st ? st.v : "steps"}"><input class="in" id="sd" type="date" value="${t}" max="${t}"><button class="btn" onclick="A.steps()">Save</button></div>
       <div class="row" style="margin-top:10px"><button class="btn ghost sm" onclick="A.pasteHealth()">Paste from Apple Health</button><button class="btn ghost sm" onclick="A.stepGoal()">Goal: ${fmt(S.stepGoal)}</button></div>
-      <p class="hint" style="text-align:left">Reaching your goal defeats the Shadow Stalker and completes "10K Steps or 45 Cardio" for that day. Cardio without steps: just tick the quest. Steps you type are marked as entered; pasted ones as from Apple Health. Each day counts once, however often you sync.</p>
+      <p class="hint" style="text-align:left">Reaching your goal defeats ${esc(mon(STEP).name)} and completes "10K Steps or 45 Cardio" for that day. Cardio without steps: just tick the quest. Steps you type are marked as entered; pasted ones as from Apple Health. Each day counts once, however often you sync.</p>
       <div class="stepbars">${days.map(d => { const v = (S.steps[d] || {}).v || 0; return `<div title="${fdate(d)}: ${v}"><i style="height:${pct(v, maxS)}%" class="${v >= S.stepGoal ? "ok" : ""}"></i><span>${new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "narrow" })}</span></div>`; }).join("")}<em style="bottom:calc(${pct(S.stepGoal, maxS)}% * .78 + 18px)"></em></div>
       <details style="margin-top:10px"><summary class="f">Set up the Apple Health shortcut</summary><ol class="steps-help">
         <li>Open the Shortcuts app and create a new shortcut called "System Steps".</li>
@@ -719,26 +770,26 @@ function viewSettings() {
       <div class="row"><button class="btn danger sm" onclick="A.startOver()">Reset everything</button>${hasReset ? `<button class="btn ghost sm" onclick="A.undoReset()">Undo last reset</button>` : ""}</div></div>`;
 }
 function weightView() {
-  const all = Object.entries(V.weights).sort(), t = td(), goal = S.goal || 75;
+  const all = Object.entries(V.weights).filter(e => typeof e[1] === "number" && isFinite(e[1])).sort(), t = td(), goal = S.goal || 75;
   const cutoff = U.wr ? Y.add(t, -U.wr + 1) : "0000";
   const ws = all.filter(e => e[0] >= cutoff);
   const cur = all.length ? all[all.length - 1][1] : null, start = all.length ? all[0][1] : null;
-  const f = v => (v > 0 ? "+" : "") + v.toFixed(1);
+  const f = kgd;
   const need = cur !== null ? goal - cur : null;
   const prog = start !== null && start !== goal ? pct(start - cur, start - goal) : 0;
   const lastN = n => { const old = [...all].reverse().find(e => e[0] <= Y.add(t, -n)); return cur !== null && old ? cur - old[1] : null; };
   const w7 = lastN(7), m30 = lastN(30);
-  return `<div class="h2">Weight</div><div class="card"><div class="wi"><input class="in big" id="wv" type="number" inputmode="decimal" step="0.1" placeholder="${cur !== null ? cur.toFixed(1) : "kg"}">
+  return `<div class="h2">Weight</div><div class="card"><div class="wi"><input class="in big" id="wv" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="8" placeholder="${cur !== null ? kgf(cur) : "kg"}" aria-label="Weight in kg" onkeydown="A.wkey(event)">
       <input class="in" id="wd" type="date" value="${t}" max="${t}"><button class="btn" onclick="A.weight()">Save</button></div>
       <p class="hint" style="text-align:left;margin-top:8px">Weigh-ins from Training show up here too. Weight is tracked for you only. It never gives or takes XP.</p></div>
-    <div class="g3"><div class="tile"><b>${cur !== null ? cur.toFixed(1) : "–"}</b><span>latest kg</span></div><div class="tile"><b>${start !== null ? start.toFixed(1) : "–"}</b><span>starting kg</span></div>
+    <div class="g3"><div class="tile"><b>${cur !== null ? kgf(cur) : "–"}</b><span>latest kg</span></div><div class="tile"><b>${start !== null ? kgf(start) : "–"}</b><span>starting kg</span></div>
       <div class="tile"><b>${cur !== null && all.length > 1 ? f(cur - start) : "–"}</b><span>since start</span></div></div>
-    <div class="g3"><button class="tile" onclick="A.goal()"><b>${goal.toFixed(1)}</b><span>target · edit</span></button><div class="tile"><b>${need === null ? "–" : Math.abs(need).toFixed(1)}</b><span>kg to ${need > 0 ? "gain" : "go"}</span></div>
+    <div class="g3"><button class="tile" onclick="A.goal()"><b>${kgf(goal)}</b><span>target · edit</span></button><div class="tile"><b>${need === null ? "–" : kgf(Math.abs(need))}</b><span>kg to ${need > 0 ? "gain" : "go"}</span></div>
       <div class="tile"><b>${all.length > 1 ? prog + "%" : "–"}</b><span>toward target</span></div></div>
     <div class="g2"><div class="tile"><b>${w7 !== null ? f(w7) : "–"}</b><span>last 7 days</span></div><div class="tile"><b>${m30 !== null ? f(m30) : "–"}</b><span>last 30 days</span></div></div>
     ${all.length > 1 ? `<div class="card">${segc("wr", [[7, "Week"], [30, "Month"], [90, "3 months"], [0, "All"]], "sm").replace(/A\.seg\('wr','(\d+)'\)/g, "A.wr($1)")}${ws.length > 1 ? chart(ws, goal) : '<p class="hint">Not enough entries in this range yet.</p>'}</div>` : ""}
     <div class="card" style="padding:4px 14px">${all.length ? [...all].reverse().slice(0, 30).map(([d, v], k, a) => { const q = a[k + 1], df = q ? v - q[1] : null;
-      return `<div class="wl"><div><b class="f">${v.toFixed(1)} kg</b> ${df ? `<small>${f(df)}</small>` : ""}<br><small>${fdate(d, { weekday: "short", day: "numeric", month: "short" })}${S.weights[d] === undefined ? " · from Training" : ""}</small></div>${S.weights[d] !== undefined ? `<button onclick="A.delW('${d}')" aria-label="Delete entry">✕</button>` : ""}</div>`; }).join("") : '<p class="hint">No entries yet.</p>'}</div>`;
+      return `<div class="wl"><div><b class="f">${kgf(v)} kg</b> ${df ? `<small>${f(df)}</small>` : ""}<br><small>${fdate(d, { weekday: "short", day: "numeric", month: "short" })}${S.weights[d] === undefined ? " · from Training" : ""}</small></div>${S.weights[d] !== undefined ? `<button onclick="A.delW('${d}')" aria-label="Delete entry">✕</button>` : ""}</div>`; }).join("") : '<p class="hint">No entries yet.</p>'}</div>`;
 }
 function chart(ws, goal) {
   const Wd = 340, HH = 160, p = 14, v = ws.map(e => e[1]);
@@ -748,10 +799,10 @@ function chart(ws, goal) {
   return `<svg class="ch" viewBox="0 0 ${Wd} ${HH}" role="img" aria-label="Weight trend"><defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4cb3ff" stop-opacity=".3"/><stop offset="1" stop-color="#4cb3ff" stop-opacity="0"/></linearGradient></defs>
     <polygon points="${p},${HH - p} ${pts.join(" ")} ${x(li)},${HH - p}" fill="url(#wg)"/>
     <line x1="${p}" x2="${Wd - p}" y1="${gy}" y2="${gy}" stroke="#f2c46d" stroke-width="1.3" stroke-dasharray="5 4"/>
-    <text x="${Wd - p}" y="${gy - 5}" text-anchor="end" fill="#f2c46d" font-size="11">target ${goal}</text>
+    <text x="${Wd - p}" y="${gy - 5}" text-anchor="end" fill="#f2c46d" font-size="11">target ${kgf(goal)}</text>
     <polyline points="${pts.join(" ")}" fill="none" stroke="#4cb3ff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="${x(li)}" cy="${y(v[li])}" r="4.5" fill="#8fe0ff"/>
-    <text x="${p}" y="12" fill="#8793bb" font-size="11">${hi.toFixed(1)}</text><text x="${p}" y="${HH - 2}" fill="#8793bb" font-size="11">${lo.toFixed(1)}</text></svg>`;
+    <text x="${p}" y="12" fill="#8793bb" font-size="11">${kgf(hi)}</text><text x="${p}" y="${HH - 2}" fill="#8793bb" font-size="11">${kgf(lo)}</text></svg>`;
 }
 
 /* ---------- sheets ---------- */
@@ -859,10 +910,12 @@ function render() {
   if (U.tab === "quests" && U.qseg === "dungeons" && $("cb-h")) A.cbPreview();
   const sh = $("sheet");
   if (U.open !== null || U.sheet) {
-    const y = sh.hidden ? 0 : sh.scrollTop; sh.hidden = false;
-    sh.innerHTML = U.open !== null ? detail() : U.sheet === "edit" ? editor() : U.sheet === "titles" ? titleSheet() : U.sheet[0] === "m" ? monsterSheet(+U.sheet.slice(1)) : "";
+    const isM = U.open === null && U.sheet && U.sheet[0] === "m", kind = isM ? U.sheet : U.open !== null ? "h" + U.open : U.sheet;
+    const y = sh.hidden || sh.dataset.k !== kind ? 0 : sh.scrollTop; sh.hidden = false; sh.dataset.k = kind;
+    sh.classList.toggle("beast", !!isM);
+    sh.innerHTML = U.open !== null ? detail() : U.sheet === "edit" ? editor() : U.sheet === "titles" ? titleSheet() : isM ? monsterSheet(+U.sheet.slice(1)) : "";
     sh.scrollTop = y;
-  } else { sh.hidden = true; sh.innerHTML = ""; }
+  } else { sh.hidden = true; sh.innerHTML = ""; sh.classList.remove("beast"); sh.dataset.k = ""; }
   U.hit = null;
 }
 let lastDay = td();
@@ -871,6 +924,7 @@ document.addEventListener("visibilitychange", () => {
   if (td() !== lastDay) { lastDay = td(); U.month = td().slice(0, 7); }
   D = derive(); render(); briefing(false);
 });
+$("sheet").addEventListener("click", e => { if (e.target === $("sheet") && $("sheet").classList.contains("beast")) A.closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("ovl").hidden) closeOverlay(); else if (U.open !== null || U.sheet) A.closeSheet(); } });
 applyZoom();
 render();

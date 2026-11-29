@@ -1,6 +1,6 @@
 /* Offline support: network first, cached copy when offline. */
-const C = "system-v5";
-const CORE = ["./", "index.html", "css/style.css", "js/world.js", "js/engine.js", "js/art.js", "js/app.js", "manifest.json", "icon-180.png", "training/", "training/index.html", "training/icon.png"];
+const C = "system-v6";
+const CORE = ["./", "index.html", "css/style.css", "js/bestiary.js","js/world.js", "js/engine.js", "js/art.js", "js/app.js", "manifest.json", "icon-180.png", "training/", "training/index.html", "training/icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(CORE))); self.skipWaiting(); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

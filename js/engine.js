@@ -17,7 +17,27 @@ const wk = ds => add(ds, -dow(ds));
 const nth = (arr, n) => (n > 0 && arr.length >= n ? arr[n - 1] : null);
 const maxDate = list => list.some(x => !x) ? null : list.reduce((a, b) => (a > b ? a : b), "0000");
 const isDate = d => typeof d === "string" && /^\d{4}-\d\d-\d\d$/.test(d);
-const num = x => { const v = parseFloat(String(x).replace(",", ".")); return isNaN(v) ? NaN : v; };
+/* Decimal numbers typed by hand: accepts 78.80, 78,80, "78,8 kg", 1.078,5 and 1,078.5.
+   The last separator is the decimal one; anything else that isn't a plain number is rejected. */
+function parseDecimal(x) {
+  if (typeof x === "number") return isFinite(x) ? x : NaN;
+  let s = String(x == null ? "" : x).trim().replace(/kg|\s| | /gi, "").replace(/٫/g, ",");
+  if (!s) return NaN;
+  const c = s.lastIndexOf(","), p = s.lastIndexOf(".");
+  if (c > -1 && p > -1) {
+    const dec = c > p ? "," : ".", th = dec === "," ? "." : ",";
+    s = s.split(th).join("");
+    if (s.indexOf(dec) !== s.lastIndexOf(dec)) return NaN;
+    s = s.replace(dec, ".");
+  } else if (c > -1) {
+    if (s.indexOf(",") !== c) return NaN;
+    s = s.replace(",", ".");
+  } else if (p > -1 && s.indexOf(".") !== p) return NaN;
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+  return parseFloat(s);
+}
+const num = parseDecimal;
+const kg2 = v => Math.round(v * 100) / 100;
 
 /* ---------- constants ---------- */
 const ATTR = W.ATTR, ATTR_KEYS = Object.keys(ATTR), RANK = W.RANK;
@@ -56,13 +76,14 @@ const H = [
   { n: "TT Bod", t: "w", w: 1, a: ["DIS", "STR"] },
   { n: "TT LoMo", a: ["CHA", "DIS"] },
   { n: "Store – 30 min", a: ["INT", "DIS"] },
-  { n: "No unnecessary spending", a: ["DIS"] }
+  { n: "No unnecessary spending", a: ["DIS"] },
+  { n: "No Snacking", a: ["DIS", "VIT"] }
 ];
 const GROUPS = [
   { k: "Morning", sub: "", ids: [0, 18, 4, 5] },
   { k: "Day", sub: "", ids: [3, 7, 8, 13, 20, 21, 22, 23] },
   { k: "Evening", sub: "", ids: [2, 9, 6, 12, 24] },
-  { k: "Night", sub: "before bed", ids: [10, 19, 11, 16, 1, 15, 17, 14] }
+  { k: "Night", sub: "before bed", ids: [10, 19, 11, 16, 1, 15, 17, 14, 25] }
 ];
 
 /* ---------- accessors ---------- */
@@ -110,6 +131,8 @@ function norm(S, td) {
   S.settings = Object.assign({ sound: true, brief: true, toasts: "all" }, S.settings || {});
   if (typeof S.name !== "string") S.name = "Yadhu";
   if (!(S.stepGoal > 0)) S.stepGoal = 10000;
+  /* weights typed as text in older versions ("78,8") become numbers; unreadable ones are left untouched */
+  Object.keys(S.weights).forEach(d => { const v = S.weights[d]; if (typeof v !== "number") { const n = parseDecimal(v); if (n > 20 && n < 400) S.weights[d] = kg2(n); } });
   H.forEach((_, i) => { if (typeOf(S, i) === "q") ensureQuit(S, i, td); });
   return S;
 }
@@ -125,7 +148,7 @@ function merge(S, F, td) {
   const sd = new Set(ses.map(x => x.date));
   const fw = {};
   if (F && F.body && typeof F.body === "object") Object.keys(F.body).forEach(d => {
-    const w = num((F.body[d] || {}).w); if (ok(d) && w > 20 && w < 400) fw[d] = Math.round(w * 10) / 10;
+    const w = num((F.body[d] || {}).w); if (ok(d) && w > 20 && w < 400) fw[d] = kg2(w);
   });
   const V = Object.assign({}, S, { logs: Object.assign({}, S.logs), weights: Object.assign({}, fw, S.weights) });
   if (sd.size && typeOf(S, FIT) !== "q") V.logs[FIT] = [...new Set([...(S.logs[FIT] || []), ...sd])].sort();
@@ -566,7 +589,7 @@ function derive(S, td, X) {
   });
   evoEvents.sort((a, b) => (a.d < b.d ? -1 : 1));
   const titles = ach.filter(a => a.date).map(a => ({ t: a.t, d: a.date, from: a.n }))
-    .concat(evoEvents.filter(e => e.k === 3).map(e => ({ t: "Slayer of the " + e.name, d: e.d, from: "Ancient form of " + monsters[e.i].name })));
+    .concat(evoEvents.filter(e => e.k === 3).map(e => ({ t: "Slayer of " + e.name, d: e.d, from: "Ancient form of " + monsters[e.i].name })));
 
   /* materials, potions and gear */
   const earned = {}; ATTR_KEYS.forEach(k => (earned[k] = 0)); earned.core = 0; earned.ancient = 0; earned.sigil = 0;
@@ -616,7 +639,7 @@ function derive(S, td, X) {
 const E = {
   iso, today, add, diff, dow, wk, H, GROUPS, ATTR, ATTR_KEYS, RANK, MS_D, MS_W, MS_XP, WEEKLY_XP, PR_XP, CAL_XP, FLOOR_XP, FIT, STEP,
   WQ, SQ, HQ, BOSS, ACH, RANKS, W, typeOf, targetOf, rankOf, xpOf, attrsOf, hidden, pausedOn, scheduled, groupOf, evoOf,
-  monsterName, monsterNames, monsterLore, lvTotal, atTotal, levelInfo, norm, ensureQuit, merge, walk, dayStatus, derive,
+  parseDecimal, kg2, monsterName, monsterNames, monsterLore, lvTotal, atTotal, levelInfo, norm, ensureQuit, merge, walk, dayStatus, derive,
   bossDef, customReward, customLimit
 };
 G.SYS = E;
