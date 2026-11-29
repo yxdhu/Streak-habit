@@ -31,6 +31,7 @@ const MS_D = [3, 7, 14, 30, 60, 100];      // day streak milestones
 const MS_W = [2, 4, 8, 12, 26, 52];        // week streak milestones (weekly habits)
 const MS_XP = [10, 30, 60, 150, 300, 600]; // bonus for each, earned once per habit
 const WEEKLY_XP = 100;
+const PR_XP = 15;          // a workout in Training that sets at least one personal record
 
 /* ---------- habits (order = storage position; add new ones at the END) ----------
    t: "d" daily (default) · "w" weekly target (w sessions) · "q" quit (counts clean days)
@@ -278,7 +279,7 @@ const RANKS = [
 ];
 
 /* ---------- the whole derived game state ---------- */
-function derive(S, td) {
+function derive(S, td, X) {
   td = td || today();
   const ev = [];
   const push = (d, xp, attrs, src, key, label, i) => {
@@ -300,6 +301,10 @@ function derive(S, td) {
     r.next = next ? { m: next, xp: next > r.best ? MS_XP[(r.t === "w" ? MS_W : MS_D).indexOf(next)] : 0 } : null;
     return r;
   });
+
+  /* personal records from Training (X.prs: [{d, n:[exercise names]}]) */
+  ((X && X.prs) || []).forEach(p => push(p.d, PR_XP, ["STR"], "pr", "pr:" + p.d + ":" + p.n.join("|"),
+    "New PR: " + p.n.slice(0, 2).join(", ") + (p.n.length > 2 ? " +" + (p.n.length - 2) : "")));
 
   /* shared date lists */
   const logs = i => (typeOf(S, i) === "q" ? [] : hab[i].dates);
@@ -457,7 +462,7 @@ function derive(S, td) {
   const cw = wk(td);
   const xpToday = xpByDate[td] || 0;
   let xpWeek = 0; Object.keys(xpByDate).forEach(d => { if (d >= cw) xpWeek += xpByDate[d]; });
-  const questsDone = ev.filter(e => e.src !== "streak").length;
+  const questsDone = ev.filter(e => e.src !== "streak" && e.src !== "pr").length;
   const startDates = [allDone[0], weighDates[0], ...hab.filter(r => r.t === "q" && (r.slips || r.cur)).map(r => r.first)].filter(Boolean).sort();
   const start = startDates[0] || td;
 
@@ -471,7 +476,7 @@ function derive(S, td) {
 }
 
 const E = {
-  iso, today, add, diff, dow, wk, H, GROUPS, ATTR, ATTR_KEYS, TIER, QUIT_XP, MS_D, MS_W, MS_XP, WEEKLY_XP,
+  iso, today, add, diff, dow, wk, H, GROUPS, ATTR, ATTR_KEYS, TIER, QUIT_XP, MS_D, MS_W, MS_XP, WEEKLY_XP, PR_XP,
   WQ, SQ, HQ, BOSS, ACH, RANKS, typeOf, targetOf, tierOf, xpOf, attrsOf, hidden, pausedOn, scheduled, groupOf,
   lvTotal, atTotal, levelInfo, norm, ensureQuit, walk, dayStatus, derive, bossDef, customReward, customLimit
 };

@@ -21,7 +21,30 @@ try { if (raw && !localStorage.getItem(KEY + ".before-system")) localStorage.set
 Y.norm(S, td());
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 save();
-let D = Y.derive(S);
+/* ---------- Training (the fitness tracker in training/) ----------
+   It saves under its own key on this same site. The System only reads it: finished workouts
+   complete the Fitness quest, weigh-ins join the weight history, PR workouts give a bonus. */
+const FKEY = "fitness-tracker-v1", FIT = 2;
+let V = S, FT = { sd: new Set(), sessions: [], last: null };
+function readFit() {
+  let F = null; try { F = JSON.parse(localStorage.getItem(FKEY) || "null"); } catch (e) {}
+  const ok = d => typeof d === "string" && /^\d{4}-\d\d-\d\d$/.test(d) && (!S.fitFrom || d >= S.fitFrom);
+  const sessions = F && Array.isArray(F.sessions) ? F.sessions.filter(x => x && ok(x.date)) : [];
+  const weights = {};
+  if (F && F.body && typeof F.body === "object") Object.keys(F.body).forEach(d => {
+    const w = parseFloat(String((F.body[d] || {}).w).replace(",", "."));
+    if (ok(d) && w > 20 && w < 400) weights[d] = Math.round(w * 10) / 10;
+  });
+  return { sessions, weights, sd: new Set(sessions.map(x => x.date)), last: sessions[sessions.length - 1] || null };
+}
+function derive() {
+  FT = readFit();
+  V = Object.assign({}, S, { logs: Object.assign({}, S.logs), weights: Object.assign({}, FT.weights, S.weights) });
+  if (FT.sd.size && Y.typeOf(S, FIT) !== "q") V.logs[FIT] = [...new Set([...(S.logs[FIT] || []), ...FT.sd])].sort();
+  const prs = FT.sessions.filter(x => Array.isArray(x.pr) && x.pr.length).map(x => ({ d: x.date, n: x.pr.map(String) }));
+  return Y.derive(V, Y.today(), { prs });
+}
+let D = derive();
 
 /* ---------- UI state ---------- */
 const U = { tab: "sys", qseg: "weekly", sseg: "streaks", rweek: 0, open: null, sheet: null, month: td().slice(0, 7), wr: 30 };
@@ -113,6 +136,7 @@ function notify(B, N, el) {
   let bonus = false;
   gained.forEach(e => {
     if (e.src === "streak") { toast("STREAK MILESTONE ACHIEVED", `${e.label}  +${e.xp} XP`, "s"); bonus = true; }
+    if (e.src === "pr") { toast("NEW PERSONAL RECORD", `${e.label}  +${e.xp} XP`, "s"); bonus = true; }
     if (e.src === "weekly") { toast("WEEKLY QUEST CLEARED", `${e.label}  +${e.xp} XP`, "s"); bonus = true; }
     if (e.src === "special") { toast("SPECIAL QUEST CLEARED", `${e.label}  +${e.xp} XP`, "s"); bonus = true; }
     if (e.src === "hidden") { toast("HIDDEN QUEST DISCOVERED", `${e.label}  +${e.xp} XP`, "h"); bonus = true; }
@@ -144,7 +168,7 @@ function notify(B, N, el) {
 }
 
 /* ---------- actions ---------- */
-function act(fn, el) { const B = D; fn(); save(); D = Y.derive(S); render(); notify(B, D, el); }
+function act(fn, el) { const B = D; fn(); save(); D = derive(); render(); notify(B, D, el); }
 function toggleLog(i, day) {
   const st = new Set(S.logs[i] || []);
   if (st.has(day)) st.delete(day);
@@ -159,7 +183,12 @@ function cycleDay(i, day) {
 const A = window.A = {
   tab(t) { U.tab = t; U.open = null; U.sheet = null; render(); const m = $("main"); if (m) m.scrollTop = 0; },
   seg(k, v) { U[k] = v; render(); },
-  tog(i, el) { act(() => toggleLog(i, td()), el); },
+  tog(i, el) { if (i === FIT && FT.sd.has(td())) { toast("TRAINING", "Today's workout is saved in Training, so this quest is already complete."); return; } act(() => toggleLog(i, td()), el); },
+  training() {
+    try { sessionStorage.setItem("sys.snap", JSON.stringify({ ev: D.ev.map(e => ({ key: e.key, xp: e.xp })), level: { lv: D.level.lv }, rank: D.rank, rankInfo: { n: D.rankInfo.n },
+      attrs: Object.fromEntries(Y.ATTR_KEYS.map(k => [k, { lv: D.attrs[k].lv }])), ach: D.ach.map(a => ({ k: a.k, date: a.date })) })); } catch (e) {}
+    location.href = "training/";
+  },
   slip(i) {
     Y.ensureQuit(S, i, td()); const R = S.quit[i].r;
     if (R[R.length - 1] === td()) { toast("SYSTEM", "Already restarted today."); return; }
@@ -173,7 +202,7 @@ const A = window.A = {
   openH(i) { U.open = i; U.month = td().slice(0, 7); render(); },
   closeSheet() { U.open = null; U.sheet = null; $("sheet").hidden = true; render(); },
   month(n) { const [y, m] = U.month.split("-").map(Number), d = new Date(y, m - 1 + n, 1); U.month = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); render(); },
-  day(i, ds, el) { act(() => (Y.typeOf(S, i) === "d" ? cycleDay(i, ds) : toggleLog(i, ds)), el); },
+  day(i, ds, el) { if (i === FIT && FT.sd.has(ds)) { toast("TRAINING", "A workout is saved in Training on this day. Edit it there."); return; } act(() => (Y.typeOf(S, i) === "d" ? cycleDay(i, ds) : toggleLog(i, ds)), el); },
   pause(i) {
     const t = td(), P = (S.pauses[i] = S.pauses[i] || []), open = P.find(p => !p.e);
     act(() => {
@@ -215,9 +244,9 @@ const A = window.A = {
   weight() {
     const v = parseFloat(String($("wv").value).replace(",", ".")), d = $("wd").value || td();
     if (!(v > 20 && v < 400)) { $("wv").focus(); return; }
-    S.weights[d] = Math.round(v * 10) / 10; save(); D = Y.derive(S); render();
+    S.weights[d] = Math.round(v * 10) / 10; save(); D = derive(); render();
   },
-  delW(d) { delete S.weights[d]; save(); D = Y.derive(S); render(); },
+  delW(d) { delete S.weights[d]; save(); D = derive(); render(); },
   goal() { const v = parseFloat(String(prompt("Target weight in kg", S.goal || 75) || "").replace(",", ".")); if (v > 20 && v < 400) { S.goal = Math.round(v * 10) / 10; save(); render(); } },
   wr(n) { U.wr = n; render(); },
   copyBackup() {
@@ -235,19 +264,19 @@ const A = window.A = {
   pasteRestore() { const j = prompt("Paste your backup here. It replaces the data on this device."); if (j) restore(j); },
   fileRestore(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => restore(String(r.result)); r.readAsText(f); inp.value = ""; },
   startOver() {
-    const v = prompt("Start over from Level 1?\n\nThis erases all check-ins, streaks, XP, quit dates, applications, weight entries, bosses and titles on this device. Your habit setup, name and settings stay.\n\nType RESET to confirm.");
+    const v = prompt("Start over from Level 1?\n\nThis erases all check-ins, streaks, XP, quit dates, applications, weight entries, bosses and titles on this device. Your habit setup, name and settings stay. Workouts already saved in Training stay in Training but stop counting here.\n\nType RESET to confirm.");
     if (v === null) return;
     if (String(v).trim().toUpperCase() !== "RESET") { toast("SYSTEM", "Nothing was reset."); return; }
     try { localStorage.setItem(KEY + ".before-reset", JSON.stringify(S)); } catch (e) {}
     ["logs", "skips", "counts", "quit", "pauses", "weights"].forEach(k => (S[k] = {}));
-    S.bosses = []; ["title", "lastBackup", "lastBrief", "sysInit"].forEach(k => delete S[k]);
-    Y.norm(S, td()); save(); D = Y.derive(S); U.tab = "sys"; render(); briefing(true);
+    S.bosses = []; ["title", "lastBackup", "lastBrief", "sysInit"].forEach(k => delete S[k]); S.fitFrom = td();
+    Y.norm(S, td()); save(); D = derive(); U.tab = "sys"; render(); briefing(true);
   },
   undoReset() {
     let o = null; try { o = JSON.parse(localStorage.getItem(KEY + ".before-reset")); } catch (e) {}
     if (!o || !confirm("Bring back the progress from before the reset? Anything logged since the reset is replaced.")) return;
     S = Y.norm(o, td()); save(); try { localStorage.removeItem(KEY + ".before-reset"); } catch (e) {}
-    D = Y.derive(S); render(); toast("PROGRESS RESTORED", `Level ${D.level.lv} · ${fmt(D.total)} XP`);
+    D = derive(); render(); toast("PROGRESS RESTORED", `Level ${D.level.lv} · ${fmt(D.total)} XP`);
   },
   briefOk() { S.lastBrief = td(); if (!S.sysInit) S.sysInit = td(); save(); closeOverlay(); },
   showBrief() { briefing(true); }
@@ -257,7 +286,7 @@ function restore(j) {
   if (!o || typeof o !== "object" || !o.logs || !o.weights) { alert("That doesn't look like a backup from this app."); return; }
   if (!confirm("Replace the data on this device with this backup? A copy of the current data is kept on this device.")) return;
   try { localStorage.setItem(KEY + ".before-restore", JSON.stringify(S)); } catch (e) {}
-  S = Y.norm(o, td()); save(); D = Y.derive(S); render(); toast("BACKUP RESTORED", `${fmt(D.total)} XP · Level ${D.level.lv}`);
+  S = Y.norm(o, td()); save(); D = derive(); render(); toast("BACKUP RESTORED", `${fmt(D.total)} XP · Level ${D.level.lv}`);
 }
 
 /* ---------- SYSTEM tab ---------- */
@@ -295,6 +324,12 @@ function qrow(i) {
     <button class="q-nm" onclick="A.openH(${i})"><b>${esc(h.n)}</b><small>${meta}</small></button>
     <button class="q-st ${r.cur ? "on" : ""}" onclick="A.openH(${i})" aria-label="Streak ${r.cur} ${unit(r, r.cur)}"><b>${r.cur}</b><i>${unit(r, r.cur)}</i></button>${right}</div>`;
 }
+function trainingCard() {
+  const r = D.hab[FIT], l = FT.last, t = td();
+  const info = l ? (l.date === t ? `Today: ${esc(l.n || "Workout")}${l.pr && l.pr.length ? " · new PR" : ""}` : `Last: ${esc(l.n || "Workout")} · ${fdate(l.date)}`) : "Log your workouts here. Each one completes the Fitness quest.";
+  return `<div class="card win" style="display:flex;align-items:center;gap:12px;margin-top:14px;padding:14px 16px"><div style="flex:1;min-width:0"><b class="f" style="font-size:16px">Training</b>
+    <p style="margin:2px 0 0">${info}${r.t === "w" ? ` · ${r.week}/${r.target} this week` : ""}</p></div><button class="btn sm" onclick="A.training()">Open</button></div>`;
+}
 function viewSystem() {
   const t = td(), vis = H.map((_, i) => i).filter(i => !Y.hidden(S, i)), now = nowGroup();
   const open = vis.filter(i => D.hab[i].t !== "q" && !Y.pausedOn(S, i, t) && (D.hab[i].t !== "d" || Y.scheduled(S, i, t)));
@@ -310,6 +345,7 @@ function viewSystem() {
   const nh = H.length - vis.length;
   return `<div class="wrap" style="max-width:1400px"><p class="sub" style="margin:2px 2px 8px">${dt}</p>${statusCard()}${backupBanner()}
     ${top.length ? `<div class="h2" style="margin-top:4px">Active streaks</div><div class="spot">${top.map(r => `<button class="sp" onclick="A.openH(${r.i})"><b>${r.cur}</b><i>${unit(r, r.cur)}</i><span>${esc(H[r.i].n)}</span></button>`).join("")}</div>` : ""}
+    ${trainingCard()}
     <div class="qhead"><div class="h2" style="margin:0">Daily quests</div><span>${done}/${open.length} cleared · +${fmt(D.xpToday)} XP today</span></div>
     <div class="cols">${secs}</div>
     <p class="hint">Tap a quest for its full progression. Missing a day only resets that one habit. XP, bests and achievements stay.${nh ? " " + nh + " hidden." : ""}</p></div>`;
@@ -390,6 +426,7 @@ function viewPlayer() {
       <tr><td><b>Streak bonuses</b><br><small>3, 7, 14, 30, 60, 100 days (weekly habits: 2, 4, 8, 12, 26, 52 weeks), once per habit</small></td><td>${Y.MS_XP.join(" / ")}</td></tr>
       <tr><td><b>Weekly quests</b><br><small>Every week they're cleared</small></td><td>${Y.WEEKLY_XP} XP</td></tr>
       <tr><td><b>Special and hidden quests</b><br><small>One time each</small></td><td>50–300 XP</td></tr>
+      <tr><td><b>Training PRs</b><br><small>A workout in Training that sets a personal record (STR)</small></td><td>${Y.PR_XP} XP</td></tr>
       <tr><td><b>Boss battles</b></td><td>100–500 XP</td></tr></table>
       <p class="hint" style="text-align:left">XP is recalculated from your history every time, so undoing a check removes its XP and nothing can be farmed. Weekly habits earn XP for at most target + 2 sessions a week. Opening the app and weight changes never give XP.</p></div></div>`;
 }
@@ -398,7 +435,7 @@ function viewPlayer() {
 function rateWindow(i, days) {
   const t = td(); let num = 0, den = 0;
   for (let k = 0; k < days; k++) {
-    const s = Y.dayStatus(S, i, Y.add(t, -k), t);
+    const s = Y.dayStatus(V, i, Y.add(t, -k), t);
     if (s === "done" || s === "clean") { num++; den++; } else if (s === "miss" || s === "slip") den++;
   }
   if (D.hab[i].t === "w") return pct(num, Math.max(1, Math.round((Y.targetOf(S, i) * days) / 7)));
@@ -428,7 +465,7 @@ function weekGrid() {
     const ids = vis.filter(i => Y.groupOf(S, i) === gi); if (!ids.length) return "";
     return `<div class="gh"><b>${g.k}</b></div>` + ids.map(i => {
       const r = D.hab[i];
-      const cells = days.map(d => { const s = Y.dayStatus(S, i, d, t); return `<i class="${s === "done" || s === "clean" ? "on" : s === "rest" || s === "paused" ? "rest" : s === "miss" || s === "slip" ? "miss" : ""}"></i>`; }).join("");
+      const cells = days.map(d => { const s = Y.dayStatus(V, i, d, t); return `<i class="${s === "done" || s === "clean" ? "on" : s === "rest" || s === "paused" ? "rest" : s === "miss" || s === "slip" ? "miss" : ""}"></i>`; }).join("");
       return `<button class="wk" onclick="A.openH(${i})"><span class="wn">${esc(H[i].n)}</span><span class="dots">${cells}</span><b class="wc ${r.cur ? "on" : ""}">${r.cur}${r.t === "w" ? "w" : ""}</b></button>`;
     }).join("");
   }).join("");
@@ -444,7 +481,7 @@ function review() {
   let xpW = 0; Object.keys(D.xpByDate).forEach(d => { if (d >= ws && d <= end) xpW += D.xpByDate[d]; });
   const rates = H.map((_, i) => i).filter(i => !Y.hidden(S, i) && D.hab[i].t === "d" && D.hab[i].first && D.hab[i].first < t).map(i => {
     let n = 0, den = 0;
-    for (let d = ws; d <= end; d = Y.add(d, 1)) { const s = Y.dayStatus(S, i, d, t); if (s === "done") { n++; den++; } else if (s === "miss" || (s === "open" && d === t)) den++; }
+    for (let d = ws; d <= end; d = Y.add(d, 1)) { const s = Y.dayStatus(V, i, d, t); if (s === "done") { n++; den++; } else if (s === "miss" || (s === "open" && d === t)) den++; }
     return { i, n, den, r: den ? n / den : null };
   }).filter(x => x.r !== null);
   const strong = rates.slice().sort((a, b) => b.r - a.r || b.n - a.n).filter(x => x.n).slice(0, 3);
@@ -492,7 +529,7 @@ function viewProfile() {
       <div class="row"><button class="btn danger sm" onclick="A.startOver()">Reset everything</button>${hasResetCopy() ? `<button class="btn ghost sm" onclick="A.undoReset()">Undo last reset</button>` : ""}</div></div></div>`;
 }
 function weightView() {
-  const all = Object.entries(S.weights).sort(), t = td(), goal = S.goal || 75;
+  const all = Object.entries(V.weights).sort(), t = td(), goal = S.goal || 75;
   const cutoff = U.wr ? Y.add(t, -U.wr + 1) : "0000";
   const ws = all.filter(e => e[0] >= cutoff);
   const cur = all.length ? all[all.length - 1][1] : null, start = all.length ? all[0][1] : null;
@@ -503,7 +540,7 @@ function weightView() {
   const w7 = lastN(7), m30 = lastN(30);
   return `<div class="h2">Weight</div><div class="card"><div class="wi"><input class="in big" id="wv" type="number" inputmode="decimal" step="0.1" placeholder="${cur !== null ? cur.toFixed(1) : "kg"}">
       <input class="in" id="wd" type="date" value="${t}" max="${t}"><button class="btn" onclick="A.weight()">Save</button></div>
-      <p class="hint" style="text-align:left;margin-top:8px">Weight is tracked for you only. It never gives or takes XP.</p></div>
+      <p class="hint" style="text-align:left;margin-top:8px">Weigh-ins from Training show up here too. Weight is tracked for you only. It never gives or takes XP.</p></div>
     <div class="g3"><div class="tile"><b>${cur !== null ? cur.toFixed(1) : "–"}</b><span>latest kg</span></div><div class="tile"><b>${start !== null ? start.toFixed(1) : "–"}</b><span>starting kg</span></div>
       <div class="tile"><b>${cur !== null && all.length > 1 ? f(cur - start) : "–"}</b><span>since start</span></div></div>
     <div class="g3"><button class="tile" onclick="A.goal()"><b>${goal.toFixed(1)}</b><span>target · edit</span></button><div class="tile"><b>${need === null ? "–" : Math.abs(need).toFixed(1)}</b><span>kg to ${need > 0 ? "gain" : "go"}</span></div>
@@ -511,7 +548,7 @@ function weightView() {
     <div class="g2"><div class="tile"><b>${w7 !== null ? f(w7) : "–"}</b><span>last 7 days</span></div><div class="tile"><b>${m30 !== null ? f(m30) : "–"}</b><span>last 30 days</span></div></div>
     ${all.length > 1 ? `<div class="card">${segc("wr", [[7, "Week"], [30, "Month"], [90, "3 months"], [0, "All"]], "sm").replace(/A\.seg\('wr','(\d+)'\)/g, "A.wr($1)")}${ws.length > 1 ? chart(ws, goal) : '<p class="hint">Not enough entries in this range yet.</p>'}</div>` : ""}
     <div class="card" style="padding:4px 14px">${all.length ? [...all].reverse().slice(0, 30).map(([d, v], k, a) => { const q = a[k + 1], df = q ? v - q[1] : null;
-      return `<div class="wl"><div><b class="f">${v.toFixed(1)} kg</b> ${df ? `<small>${f(df)}</small>` : ""}<br><small>${fdate(d, { weekday: "short", day: "numeric", month: "short" })}</small></div><button onclick="A.delW('${d}')" aria-label="Delete entry">✕</button></div>`; }).join("") : '<p class="hint">No entries yet.</p>'}</div>`;
+      return `<div class="wl"><div><b class="f">${v.toFixed(1)} kg</b> ${df ? `<small>${f(df)}</small>` : ""}<br><small>${fdate(d, { weekday: "short", day: "numeric", month: "short" })}${S.weights[d] === undefined ? " · from Training" : ""}</small></div>${S.weights[d] !== undefined ? `<button onclick="A.delW('${d}')" aria-label="Delete entry">✕</button>` : ""}</div>`; }).join("") : '<p class="hint">No entries yet.</p>'}</div>`;
 }
 function chart(ws, goal) {
   const W = 340, HH = 160, p = 14, v = ws.map(e => e[1]);
@@ -533,7 +570,7 @@ function detail() {
   const [y, m] = U.month.split("-").map(Number), first = new Date(y, m - 1, 1), off = (first.getDay() + 6) % 7, n = new Date(y, m, 0).getDate();
   let cells = ""; for (let k = 0; k < off; k++) cells += "<span></span>";
   for (let d = 1; d <= n; d++) {
-    const ds = `${U.month}-${String(d).padStart(2, "0")}`, st = Y.dayStatus(S, i, ds, t);
+    const ds = `${U.month}-${String(d).padStart(2, "0")}`, st = Y.dayStatus(V, i, ds, t);
     const cls = { done: "c-done", clean: "c-done", rest: "c-rest", miss: "c-miss", slip: "c-miss", paused: "c-pause", off: "c-off" }[st] || "";
     const can = T !== "q" && ds <= t;
     cells += `<button class="cd ${cls} ${ds === t ? "c-today" : ""} ${ds > t ? "c-fut" : ""}" ${can ? `onclick="A.day(${i},'${ds}',this)"` : "disabled"} aria-label="${fdate(ds)}: ${st}">${d}</button>`;
@@ -559,6 +596,7 @@ function detail() {
   }
   if (h.c) { const c = (S.counts[i] || {})[t] || 0, tot = Object.values(S.counts[i] || {}).reduce((a, b) => a + b, 0);
     acts += `<div class="card stp"><div><b class="f">Applications sent today</b><p style="margin:2px 0 0;font-size:13px">This week ${appsWeek(i)} · total ${tot}</p></div><div class="c"><button onclick="A.bump(${i},-1,this)" aria-label="One less">−</button><b>${c}</b><button onclick="A.bump(${i},1,this)" aria-label="One more">+</button></div></div>`; }
+  if (i === FIT) acts = `<div class="card"><div class="row"><span class="grow muted">Workouts saved in Training complete this quest automatically. ${FT.sessions.length} logged.</span><button class="btn sm" onclick="A.training()">Open Training</button></div></div>` + acts;
   if (T !== "q") acts += `<div class="card"><div class="row"><span class="grow muted">${paused ? "Paused. The streak is frozen and nothing is counted as missed." : "Pause when life gets in the way: illness, travel, injury."}</span><button class="btn ghost sm" onclick="A.pause(${i})">${paused ? "Resume" : "Pause habit"}</button></div></div>`;
   const msl = T === "w" ? Y.MS_W : Y.MS_D;
   const next = r.next ? `Next milestone: <b>${r.next.m} ${T === "w" ? "weeks" : "days"}</b>${r.next.xp ? ` · +${r.next.xp} XP` : " · bonus already earned"}` : "Every streak milestone reached.";
@@ -637,11 +675,14 @@ let lastDay = td();
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   if (td() !== lastDay) { lastDay = td(); U.month = td().slice(0, 7); }
-  D = Y.derive(S); render(); briefing(false);
+  D = derive(); render(); briefing(false);
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("ovl").hidden) closeOverlay(); else if (U.open !== null || U.sheet) A.closeSheet(); } });
 applyZoom();
 render();
-briefing(false);
+(function backFromTraining() {
+  let snap = null; try { snap = JSON.parse(sessionStorage.getItem("sys.snap") || "null"); sessionStorage.removeItem("sys.snap"); } catch (e) {}
+  if (snap && snap.ev) notify(snap, D, null); else briefing(false);
+})();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
 })();
