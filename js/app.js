@@ -234,6 +234,21 @@ const A = window.A = {
   },
   pasteRestore() { const j = prompt("Paste your backup here. It replaces the data on this device."); if (j) restore(j); },
   fileRestore(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => restore(String(r.result)); r.readAsText(f); inp.value = ""; },
+  startOver() {
+    const v = prompt("Start over from Level 1?\n\nThis erases all check-ins, streaks, XP, quit dates, applications, weight entries, bosses and titles on this device. Your habit setup, name and settings stay.\n\nType RESET to confirm.");
+    if (v === null) return;
+    if (String(v).trim().toUpperCase() !== "RESET") { toast("SYSTEM", "Nothing was reset."); return; }
+    try { localStorage.setItem(KEY + ".before-reset", JSON.stringify(S)); } catch (e) {}
+    ["logs", "skips", "counts", "quit", "pauses", "weights"].forEach(k => (S[k] = {}));
+    S.bosses = []; ["title", "lastBackup", "lastBrief", "sysInit"].forEach(k => delete S[k]);
+    Y.norm(S, td()); save(); D = Y.derive(S); U.tab = "sys"; render(); briefing(true);
+  },
+  undoReset() {
+    let o = null; try { o = JSON.parse(localStorage.getItem(KEY + ".before-reset")); } catch (e) {}
+    if (!o || !confirm("Bring back the progress from before the reset? Anything logged since the reset is replaced.")) return;
+    S = Y.norm(o, td()); save(); try { localStorage.removeItem(KEY + ".before-reset"); } catch (e) {}
+    D = Y.derive(S); render(); toast("PROGRESS RESTORED", `Level ${D.level.lv} · ${fmt(D.total)} XP`);
+  },
   briefOk() { S.lastBrief = td(); if (!S.sysInit) S.sysInit = td(); save(); closeOverlay(); },
   showBrief() { briefing(true); }
 };
@@ -456,6 +471,7 @@ function review() {
 }
 
 /* ---------- PROFILE tab ---------- */
+function hasResetCopy() { try { return !!localStorage.getItem(KEY + ".before-reset"); } catch (e) { return false; } }
 function viewProfile() {
   const sw = k => `<button class="sw ${S.settings[k] ? "on" : ""}" role="switch" aria-checked="${!!S.settings[k]}" onclick="A.setting('${k}')"></button>`;
   const nb = S.lastBackup ? fdate(S.lastBackup, { day: "numeric", month: "short", year: "numeric" }) : "never";
@@ -471,7 +487,9 @@ function viewProfile() {
       <div class="tg"><span>Show today's briefing</span><button class="btn ghost sm" onclick="A.showBrief()">Open</button></div></div>
     <div class="h2">Backup</div><div class="card"><p style="margin-top:0">Last backup: ${nb}. Your progress lives only on this device. XP is rebuilt from the backup's history, so nothing is lost.</p>
       <div class="row"><button class="btn sm" onclick="A.copyBackup()">Copy backup</button><button class="btn ghost sm" onclick="A.fileBackup()">Download file</button>
-      <button class="btn ghost sm" onclick="A.pasteRestore()">Restore from text</button><label class="btn ghost sm" style="cursor:pointer">Restore from file<input type="file" accept="application/json,.json,.txt" hidden onchange="A.fileRestore(this)"></label></div></div></div>`;
+      <button class="btn ghost sm" onclick="A.pasteRestore()">Restore from text</button><label class="btn ghost sm" style="cursor:pointer">Restore from file<input type="file" accept="application/json,.json,.txt" hidden onchange="A.fileRestore(this)"></label></div></div>
+    <div class="h2">Start over</div><div class="card"><p style="margin-top:0">Reset to Level 1 and E-Rank with an empty history. Your habit setup, name and settings stay. Make a backup first if you might want this history later.</p>
+      <div class="row"><button class="btn danger sm" onclick="A.startOver()">Reset everything</button>${hasResetCopy() ? `<button class="btn ghost sm" onclick="A.undoReset()">Undo last reset</button>` : ""}</div></div></div>`;
 }
 function weightView() {
   const all = Object.entries(S.weights).sort(), t = td(), goal = S.goal || 75;
