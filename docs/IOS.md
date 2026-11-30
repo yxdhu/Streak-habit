@@ -3,7 +3,7 @@
 Capacitor 7 shell (WKWebView) around the same code as the web app. Bundle ID `app.yxdhu.thesystem`, iPhone only, iOS 16.4+, portrait, no permissions requested, no entitlements.
 
 ## Honest status
-- **No IPA has been built yet.** The code was prepared on Linux, which has no Xcode. The IPA is built by GitHub Actions on a macOS runner (`.github/workflows/build-ios.yml`). The workflow has not run yet, so the build is **untested**.
+- The code was prepared on Linux, which has no Xcode. The IPA is built by GitHub Actions on a macOS runner (`.github/workflows/build-ios.yml`). The first run (commit 759c74a) archived and packaged successfully and its validation step found `Info.plist`, the executable and the web bundle in the IPA. **The IPA has not been opened on a device or in LiveContainer.**
 - The app is a real app bundle, but the UI is HTML/CSS in a web view, not SwiftUI. Dialogs from `prompt/confirm/alert` are native iOS alerts (Capacitor). Sheets are styled as iOS bottom sheets with swipe-down dismiss.
 - Tested only in headless Chrome at 393×852 with simulated safe areas (nav, monster sheet, dialogs). Not tested on a device, in LiveContainer, or in Xcode.
 
