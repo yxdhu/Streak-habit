@@ -88,6 +88,9 @@
   });
   NATIVE.hideSplash = () => { try { P.SplashScreen && P.SplashScreen.hide({ fadeOutDuration: 200 }); } catch (e) {} };
 
+  addEventListener("load", () => setTimeout(NATIVE.hideSplash, 150));
+  setTimeout(NATIVE.hideSplash, 4000);
+
   /* ---- swipe-down to dismiss the monster sheet ---- */
   let g = null;
   const sheet = () => document.getElementById("sheet");

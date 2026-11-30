@@ -11,7 +11,7 @@
     "preferredContentMode": "mobile"
   },
   "plugins": {
-    "SplashScreen": { "launchAutoHide": false, "backgroundColor": "#05070f", "showSpinner": false },
+    "SplashScreen": { "launchAutoHide": true, "launchShowDuration": 1200, "launchFadeOutDuration": 250, "backgroundColor": "#05070f", "showSpinner": false },
     "Keyboard": { "resize": "native", "resizeOnFullScreen": false },
     "StatusBar": { "style": "DARK", "overlaysWebView": true }
   }
