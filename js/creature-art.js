@@ -5,6 +5,7 @@
 window.CREATURE_ART_EXT = "webp";
 window.CREATURE_ART = {
   charyx: [0, 1, 2, 3],
+  chelonar: [0, 1, 2, 3],
   chrysomas: [0, 1, 2, 3],
   gastrimargos: [0, 1, 2, 3],
   helioktys: [0, 1, 2, 3],
@@ -12,7 +13,8 @@ window.CREATURE_ART = {
   ischyros: [0, 1, 2, 3],
   kapnomora: [0, 1, 2, 3],
   kenos: [0, 1, 2, 3],
+  khepran: [0, 1, 2, 3],
   lotophagon: [0, 1, 2, 3],
   odontis: [0, 1, 2, 3],
-  taurox: [0, 1, 2],
+  taurox: [0, 1, 2, 3],
 };
