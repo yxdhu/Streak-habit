@@ -195,14 +195,28 @@ function cycleDay(i, day) {
   if (st.has(day)) { st.delete(day); sk.add(day); } else if (sk.has(day)) sk.delete(day); else st.add(day);
   S.logs[i] = [...st].sort(); S.skips[i] = [...sk].sort();
 }
-const synced = (i, d) => (i === FIT && FT.sd.has(d)) || (i === STEP && !!(X.stepDays && X.stepDays[d]));
+const synced = (i, d) => (i === FIT && FT.sd.has(d)) || (i === STEP && !!(X.stepDays && X.stepDays[d])) || !!(H[i].cal && X.calDays && X.calDays[i] && X.calDays[i][d] && !(S.logs[i] || []).includes(d));
+/* calisthenics sets: what you logged (reps or minutes, plus assist) */
+const repsOf = i => (V.reps && V.reps[i]) || {};
+const setTxt = (i, e) => !e ? "" : (H[i].u === "min" ? kgf(Y.parseDecimal(e.v)) + " min" : e.v + " reps") + (e.a > 0 ? ` · ${kgf(e.a)} kg assist` : "");
+const lastSet = (i, before) => { const R = repsOf(i), ds = Object.keys(R).filter(d => (!before || d < before) && R[d] && R[d].v > 0).sort(); return ds.length ? [ds[ds.length - 1], R[ds[ds.length - 1]]] : null; };
 const A = window.A = {
   tab(t) { U.tab = t; U.open = null; U.sheet = null; render(); const m = $("main"); if (m) m.scrollTop = 0; },
   seg(k, v) { U[k] = /^\d+$/.test(String(v)) ? +v : v; render(); },
   tog(i, el) {
-    if (synced(i, td())) { toast("SYSTEM", i === FIT ? "Today's workout is saved in Training, so this quest is already complete." : "Today's steps already reached your goal.", "", true); return; }
+    if (synced(i, td())) { toast("SYSTEM", i === FIT ? "Today's workout is saved in Training, so this quest is already complete." : i === STEP ? "Today's steps already reached your goal." : "Today's set is saved in Training, so this quest is already complete.", "", true); return; }
     const was = D.hab[i].done; act(() => toggleLog(i, td()), el, was ? null : i);
   },
+  reps(i) {
+    const h = H[i], raw = $("rv").value.trim(), d = $("rdd").value || td(), aEl = $("ra");
+    const v = h.u === "min" ? Y.parseDecimal(raw) : parseInt(raw, 10), a = aEl && aEl.value.trim() ? Y.parseDecimal(aEl.value) : 0;
+    if (!(v > 0 && v < (h.u === "min" ? 60 : 1000))) { toast("SYSTEM", raw ? `Couldn't read "${esc(raw)}". Type the ${h.u === "min" ? "minutes, like 1,5" : "number of reps"}.` : `Type your ${h.u === "min" ? "minutes" : "reps"} first.`, "warn", true); $("rv").focus(); return; }
+    if (aEl && aEl.value.trim() && !(a >= 0 && a < 200)) { toast("SYSTEM", "Couldn't read the assist weight.", "warn", true); return; }
+    const was = (V.logs[i] || []).includes(d);
+    act(() => { (S.reps[i] = S.reps[i] || {})[d] = a > 0 ? { v: h.u === "min" ? Y.kg2(v) : v, a: Y.kg2(a) } : { v: h.u === "min" ? Y.kg2(v) : v };
+      if (!(S.logs[i] || []).includes(d) && !(X.calDays && X.calDays[i] && X.calDays[i][d])) toggleLog(i, d); }, null, was || d !== td() ? null : i);
+  },
+  delReps(i, d) { act(() => { if (S.reps[i]) delete S.reps[i][d]; }); },
   training() { try { sessionStorage.setItem("sys.snap", JSON.stringify(snap(D))); } catch (e) {} location.href = "training/"; },
   slip(i) {
     Y.ensureQuit(S, i, td()); const R = S.quit[i].r;
@@ -368,6 +382,7 @@ function qrow(i) {
   } else {
     meta = `<span class="mn">${esc(m.stageName)}</span>${rchip(r.rank)}<span>${r.t === "w" ? (r.week >= r.target ? r.week + " this week · target met" : r.week + "/" + r.target + " this week") : "+" + r.xp + " XP"}</span>`;
     if (h.c) meta += `<span>${appsWeek(i)} sent</span>`;
+    if (h.u) { const e = repsOf(i)[t], l = !e && lastSet(i, t); if (e) meta += `<span>${setTxt(i, e)}</span>`; else if (l) meta += `<span>last ${setTxt(i, l[1])}</span>`; }
     if (synced(i, t)) meta += `<span class="sync">synced</span>`;
     if (paused) meta = `<span>Paused · streak frozen</span>`;
     else if (off && !r.done) meta = `<span class="mn">${esc(m.stageName)}</span><span>Not scheduled today</span>`;
@@ -596,7 +611,7 @@ function xpRules() {
   return `<div class="h2">How XP works</div><div class="card"><table class="xt">${byRank}
       <tr><td><b>Quit monsters</b><br><small>XP for every clean day at the monster's rank. A slip resets only the streak.</small></td><td>rank XP</td></tr>
       <tr><td><b>Streak bonuses</b><br><small>3, 7, 14, 30, 60, 100 days (weekly habits: 2, 4, 8, 12, 26, 52 weeks), once per habit</small></td><td>${Y.MS_XP.join(" / ")}</td></tr>
-      <tr><td><b>Training</b><br><small>A workout completes the Fitness quest. A day with a personal record is a critical hit. Calisthenics from Training's Daily tab: once per exercise per day.</small></td><td>+${Y.PR_XP} / +${Y.CAL_XP}</td></tr>
+      <tr><td><b>Training</b><br><small>A workout completes the Fitness quest. A day with a personal record is a critical hit. Push-ups, pull-ups, plank, sit-ups and dips are Evening quests with their own monsters.</small></td><td>+${Y.PR_XP}</td></tr>
       <tr><td><b>Weekly quests</b></td><td>${Y.WEEKLY_XP} XP</td></tr>
       <tr><td><b>Dungeon floors and clears</b></td><td>${Y.FLOOR_XP} / 450–600</td></tr>
       <tr><td><b>Special and hidden quests, trials</b><br><small>One time each (trials each time you win)</small></td><td>50–500 XP</td></tr></table>
@@ -650,7 +665,7 @@ function viewMore() {
 function viewFitness() {
   const t = td(), r = D.hab[FIT], ses = FT.sessions.slice().reverse();
   const month = t.slice(0, 7), mCount = new Set(FT.sessions.filter(x => x.date.startsWith(month)).map(x => x.date)).size;
-  const prDays = (X.prs || []).length, cal = (X.cal || []).filter(c => c.d >= Y.add(t, -6));
+  const prDays = (X.prs || []).length, calH = H.map((h, i) => i).filter(i => H[i].u && !S.hidden[i]);
   const days = []; for (let k = 13; k >= 0; k--) days.push(Y.add(t, -k));
   const maxS = Math.max(S.stepGoal, ...days.map(d => (S.steps[d] || {}).v || 0));
   const st = S.steps[t];
@@ -658,7 +673,7 @@ function viewFitness() {
     <div class="g3"><div class="tile"><b>${r.week}/${r.target}</b><span>this week</span></div><div class="tile"><b>${mCount}</b><span>this month</span></div><div class="tile"><b>${prDays}</b><span>PR days</span></div></div>
     <div class="h2">Recent battles</div><div class="card">${ses.length ? ses.slice(0, 10).map(x => `<div class="tg"><span><b class="f">${esc(x.n || "Workout")}</b><br><small class="muted">${fdate(x.date, { weekday: "short", day: "numeric", month: "short" })}${x.pr && x.pr.length ? " · critical hit: " + x.pr.map(esc).join(", ") : ""}</small></span><span class="sync">synced</span></div>`).join("")
       : "<p>No workouts in Training yet. Moved your history from the old Fitness app? Import it in Training under ⚙.</p>"}</div>
-    ${cal.length ? `<div class="h2">Calisthenics this week</div><div class="card">${cal.slice().reverse().map(c => `<div class="tg"><span>${esc(c.n)}</span><small class="muted">${fdate(c.d)} · +${Y.CAL_XP} XP</small></div>`).join("")}</div>` : ""}
+    ${calH.length ? `<div class="h2">Calisthenics · Evening quests</div><div class="card">${calH.map(i => { const e = repsOf(i)[t], l = lastSet(i); return `<button class="tg" style="width:100%;text-align:left" onclick="A.openH(${i})"><span><b class="f">${esc(H[i].n)}</b><br><small class="muted">${D.hab[i].cur} ${unit(D.hab[i], D.hab[i].cur)} · ${e ? "today " + setTxt(i, e) : l ? "last " + setTxt(i, l[1]) : "no sets yet"}</small></span><span>${D.hab[i].done ? "✓" : "›"}</span></button>`; }).join("")}</div>` : ""}
     <div class="h2">Steps · ${esc(mon(STEP).name)}</div>
     <div class="card"><div class="wi"><input class="in big" id="sv" type="number" inputmode="numeric" placeholder="${st ? st.v : "steps"}"><input class="in" id="sd" type="date" value="${t}" max="${t}"><button class="btn" onclick="A.steps()">Save</button></div>
       <div class="row" style="margin-top:10px"><button class="btn ghost sm" onclick="A.pasteHealth()">Paste from Apple Health</button><button class="btn ghost sm" onclick="A.stepGoal()">Goal: ${fmt(S.stepGoal)}</button></div>
@@ -837,6 +852,16 @@ function detail() {
   }
   if (i === FIT) acts = `<div class="card"><div class="row"><span class="grow muted">Workouts saved in Training defeat this monster automatically. ${FT.sessions.length} logged.</span><button class="btn sm" onclick="A.training()">Open Training</button></div></div>` + acts;
   if (i === STEP) acts = `<div class="card"><div class="row"><span class="grow muted">Reaching ${fmt(S.stepGoal)} steps completes this quest. Cardio without steps: tick it.</span><button class="btn ghost sm" onclick="A.tab('more');A.seg('mseg','fitness')">Steps</button></div></div>` + acts;
+  if (h.u) {
+    const R = repsOf(i), e = R[t], l = lastSet(i, t), ds = Object.keys(R).filter(d => R[d] && R[d].v > 0).sort().reverse();
+    const best = ds.reduce((b, d) => Math.max(b, +R[d].v), 0), min = h.u === "min";
+    acts += `<div class="card"><b class="f">Log your set</b><p style="margin:2px 0 10px;font-size:13px">${e ? "Today: " + setTxt(i, e) : l ? `Last (${fdate(l[0])}): ${setTxt(i, l[1])}` : "No sets logged yet."}${best ? ` · best ${min ? kgf(best) + " min" : best + " reps"}` : ""}</p>
+      <div class="repin ${h.as ? "as" : ""}"><input class="in big" id="rv" type="text" inputmode="${min ? "decimal" : "numeric"}" autocomplete="off" enterkeyhint="done" placeholder="${e || l ? (min ? kgf(+(e || l[1]).v) : (e || l[1]).v) : min ? "min" : "reps"}" aria-label="${min ? "Minutes" : "Reps"}" onkeydown="if(event.key==='Enter'){event.preventDefault();A.reps(${i})}">
+      ${h.as ? `<input class="in" id="ra" type="text" inputmode="decimal" autocomplete="off" placeholder="${(e || (l && l[1]) || {}).a ? kgf((e || l[1]).a) + " kg" : "assist kg"}" aria-label="Assist in kg (0 = none)">` : ""}
+      <input class="in" id="rdd" type="date" value="${t}" max="${t}" aria-label="Date"><button class="btn" onclick="A.reps(${i})">Save</button></div>
+      <p class="hint" style="text-align:left;margin-top:8px">${min ? "Minutes held, decimals allowed (1,5 = 1 min 30 s)." : "Total reps for the day."}${h.as ? " Assist: kilos of help from the machine or band, empty or 0 = none." : ""} Saving also defeats the monster for that day. Reps don't add extra XP.</p>
+      ${ds.length ? `<div class="replog">${ds.slice(0, 8).map(d => `<div class="tg"><span>${fdate(d, { weekday: "short", day: "numeric", month: "short" })}</span><span>${setTxt(i, R[d])}${R[d].src ? ' <span class="sync">Training</span>' : ` <button class="lk" onclick="A.delReps(${i},'${d}')" aria-label="Delete this set">✕</button>`}</span></div>`).join("")}</div>` : ""}</div>`;
+  }
   if (h.c) { const c = (S.counts[i] || {})[t] || 0, tot = Object.values(S.counts[i] || {}).reduce((a, b) => a + b, 0);
     acts += `<div class="card stp"><div><b class="f">Applications sent today</b><p style="margin:2px 0 0;font-size:13px">This week ${appsWeek(i)} · total ${tot}</p></div><div class="c"><button onclick="A.bump(${i},-1,this)" aria-label="One less">−</button><b>${c}</b><button onclick="A.bump(${i},1,this)" aria-label="One more">+</button></div></div>`; }
   if (T !== "q") acts += `<div class="card"><div class="row"><span class="grow muted">${paused ? "Paused. The streak is frozen and nothing is counted as missed." : "Pause when life gets in the way: illness, travel, injury."}</span><button class="btn ghost sm" onclick="A.pause(${i})">${paused ? "Resume" : "Pause habit"}</button></div></div>`;

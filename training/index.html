@@ -106,7 +106,7 @@ tr.clk td{cursor:pointer}
 <main>
 <a href="../" id="sysback" style="display:inline-block;margin:2px 0 6px;font-weight:600;color:var(--ac);text-decoration:none;padding:6px 0">‹ The System</a>
 <h1>Training</h1>
-<div class="tog"><button class="tab on" id="vT">Workout</button><button class="tab" id="vD">Daily</button><button class="tab" id="vH">Progress</button><button class="tab" id="vB">Body</button><button class="tab" id="vS" aria-label="Settings">⚙</button></div>
+<div class="tog"><button class="tab on" id="vT">Workout</button><button class="tab" id="vD" hidden style="display:none">Daily</button><button class="tab" id="vH">Progress</button><button class="tab" id="vB">Body</button><button class="tab" id="vS" aria-label="Settings">⚙</button></div>
 <div id="app"></div>
 </main>
 <div id="tm"></div>
@@ -554,7 +554,7 @@ function render(){
   ({t:renderT,d:renderD,h:renderH,b:renderB,s:renderS,p:renderP})[view]();
   wake();
 }
-function go(v){if(view==="h"&&v!=="h")justSaved=null;view=v;PK=null;pe=-1;render();window.scrollTo(0,0)}
+function go(v){if(v==="d")v="t";if(view==="h"&&v!=="h")justSaved=null;view=v;PK=null;pe=-1;render();window.scrollTo(0,0)}
 
 /* ===== backup / restore ===== */
 function dataJSON(withImages){

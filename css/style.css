@@ -522,3 +522,10 @@ textarea.in{font:15px/1.4 var(--fb);resize:vertical}
 @media (max-width:380px){.bx-c{grid-template-columns:1fr;gap:2px}.bx-stats b{font-size:19px}}
 .bx-stamp{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 16px);left:16px;transform:rotate(-6deg);padding:5px 12px;border:2px solid #8fe0a6;color:#8fe0a6;
   font:700 12px var(--fc);letter-spacing:2.4px;text-transform:uppercase;background:rgba(5,12,8,.6);border-radius:3px;box-shadow:0 0 18px -4px #8fe0a6}
+.replog{margin-top:10px;border-top:1px solid var(--line,rgba(255,255,255,.08))}
+.replog .tg{font-size:13.5px}
+.lk{margin-left:8px;color:#8793bb;font-size:13px;padding:2px 4px}
+.repin{display:grid;grid-template-columns:1fr auto;gap:8px}
+.repin.as{grid-template-columns:1fr 1fr}
+.repin input{min-width:0;width:100%}
+.repin.as #rdd{grid-column:1}

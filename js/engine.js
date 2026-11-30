@@ -77,12 +77,18 @@ const H = [
   { n: "TT LoMo", a: ["CHA", "DIS"] },
   { n: "Store – 30 min", a: ["INT", "DIS"] },
   { n: "No unnecessary spending", a: ["DIS"] },
-  { n: "No Snacking", a: ["DIS", "VIT"] }
+  { n: "No Snacking", a: ["DIS", "VIT"] },
+  /* calisthenics, moved here from Training's Daily tab. u: what you log, as: assist kg, cal: Training's name */
+  { n: "Push-ups", a: ["STR", "END"], u: "reps", cal: "Push-ups" },
+  { n: "Pull-ups", a: ["STR", "AGI"], u: "reps", as: 1, cal: "Pull-ups" },
+  { n: "Plank", a: ["END", "DIS"], u: "min", cal: "Plank" },
+  { n: "Sit-ups", a: ["END", "VIT"], u: "reps", cal: "Sit-ups" },
+  { n: "Dips", a: ["STR", "END"], u: "reps", as: 1, cal: "Dips" }
 ];
 const GROUPS = [
   { k: "Morning", sub: "", ids: [0, 18, 4, 5] },
   { k: "Day", sub: "", ids: [3, 7, 8, 13, 20, 21, 22, 23] },
-  { k: "Evening", sub: "", ids: [2, 9, 6, 12, 24] },
+  { k: "Evening", sub: "", ids: [2, 9, 6, 12, 24, 26, 27, 28, 29, 30] },
   { k: "Night", sub: "before bed", ids: [10, 19, 11, 16, 1, 15, 17, 14, 25] }
 ];
 
@@ -126,7 +132,7 @@ function norm(S, td) {
   td = td || today();
   S.logs = S.logs || {}; S.weights = S.weights || {};
   ["groups", "skips", "counts", "quit", "types", "targets", "hidden", "tiers", "days", "pauses",
-   "mrank", "mname", "mlore", "steps", "alloc", "gear"].forEach(k => (S[k] = S[k] && typeof S[k] === "object" ? S[k] : {}));
+   "mrank", "mname", "mlore", "steps", "alloc", "gear", "reps"].forEach(k => (S[k] = S[k] && typeof S[k] === "object" ? S[k] : {}));
   ["bosses", "dungeons", "crafts", "drunk"].forEach(k => (S[k] = Array.isArray(S[k]) ? S[k] : []));
   S.settings = Object.assign({ sound: true, brief: true, toasts: "all" }, S.settings || {});
   if (typeof S.name !== "string") S.name = "Yadhu";
@@ -158,12 +164,18 @@ function merge(S, F, td) {
   const prMap = {};
   ses.forEach(x => { if (Array.isArray(x.pr)) x.pr.forEach(n => ((prMap[x.date] = prMap[x.date] || new Set()).add(String(n)))); });
   const prs = Object.keys(prMap).sort().map(d => ({ d, n: [...prMap[d]] }));
-  const cal = [];
+  /* calisthenics logged in Training's (old) Daily tab complete the matching Evening habit; your own entries win */
+  const calDays = {}; V.reps = Object.assign({}, S.reps);
+  H.forEach((h, i) => { if (!h.cal) return; V.reps[i] = Object.assign({}, S.reps[i] || {}); });
   if (F && F.daily && typeof F.daily === "object") Object.keys(F.daily).forEach(d => {
     if (!ok(d)) return; const day = F.daily[d] || {};
-    Object.keys(W.CAL).forEach(n => { if (day[n] && num(day[n].v) > 0) cal.push({ d, n }); });
+    H.forEach((h, i) => { const e = h.cal && day[h.cal]; if (!e || !(num(e.v) > 0)) return;
+      (calDays[i] = calDays[i] || {})[d] = 1;
+      if (!V.reps[i][d]) V.reps[i][d] = { v: num(e.v), a: num(e.a) > 0 ? num(e.a) : undefined, src: "training" }; });
   });
-  return { V, X: { sd, stepDays, prs, cal, sessions: ses } };
+  Object.keys(calDays).forEach(i => { if (typeOf(S, +i) !== "q") V.logs[i] = [...new Set([...(S.logs[i] || []), ...Object.keys(calDays[i])])].sort(); });
+  const cal = [];
+  return { V, X: { sd, stepDays, calDays, prs, cal, sessions: ses } };
 }
 
 /* ---------- per-habit walkers ---------- */
@@ -354,7 +366,7 @@ function derive(S, td, X) {
     attrs.forEach((x, k) => (a[x] = (a[x] || 0) + per + (k === 0 ? xp - per * attrs.length : 0)));
     ev.push({ d, xp, a, src, key, label, i, tag });
   };
-  const sd = X.sd || new Set(), stepDays = X.stepDays || {};
+  const sd = X.sd || new Set(), stepDays = X.stepDays || {}, calDays = X.calDays || {};
 
   /* habits = monsters. Each completion (or clean day) defeats the habit's monster once. */
   const hab = H.map((h, i) => {
@@ -366,6 +378,7 @@ function derive(S, td, X) {
       let tag = r.t === "q" ? "clean day" : "manual";
       if (i === FIT && sd.has(d)) tag = "synced from Training";
       if (i === STEP && stepDays[d]) tag = "synced from " + stepDays[d];
+      if (calDays[i] && calDays[i][d]) tag = "synced from Training";
       push(d, x, A, "habit", "h" + i + ":" + d, r.t === "q" ? `${mon} held back · ${h.n}` : `${mon} defeated · ${h.n}`, i, tag);
     });
     r.ms.forEach(m => push(m.d, MS_XP[m.k], A, "streak", "ms" + i + ":" + m.m,
@@ -375,10 +388,10 @@ function derive(S, td, X) {
     return r;
   });
 
-  /* Training: personal records (one per day) and calisthenics (once per exercise per day) */
+  /* Training: personal records (one per day) */
   (X.prs || []).forEach(p => push(p.d, PR_XP, ["STR"], "pr", "pr:" + p.d,
     "Critical hit · new PR: " + p.n.slice(0, 2).join(", ") + (p.n.length > 2 ? " +" + (p.n.length - 2) : ""), undefined, "synced from Training"));
-  (X.cal || []).forEach(c => push(c.d, CAL_XP, W.CAL[c.n], "cal", "cal:" + c.d + ":" + c.n, c.n, undefined, "synced from Training"));
+  /* (calisthenics are habits now, so they no longer give separate +5 rewards) */
 
   /* shared date lists */
   const logs = i => (typeOf(S, i) === "q" ? [] : hab[i].dates);
