@@ -7,6 +7,8 @@ window.CREATURE_ART = {
   charyx: [0, 1, 2, 3],
   chrysomas: [0, 1, 2, 3],
   gastrimargos: [0, 1, 2, 3],
+  hodoporos: [0, 1, 2, 3],
+  ischyros: [0, 1, 2, 3],
   kapnomora: [0, 1, 2, 3],
   kenos: [0, 1, 2, 3],
   lotophagon: [0, 1, 2, 3],
