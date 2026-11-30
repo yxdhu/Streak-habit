@@ -4,4 +4,5 @@
    Missing stages fall back to the nearest lower stage you have. See docs/CREATURE-ART.md. */
 window.CREATURE_ART_EXT = "webp";
 window.CREATURE_ART = {
+  kapnomora: [0, 1, 2, 3],
 };
