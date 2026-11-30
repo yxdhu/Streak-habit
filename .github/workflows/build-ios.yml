@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths: ["ios/**", "js/**", "css/**", "art/**", "training/**", "index.html", "capacitor.config.json", "package*.json", "tools/**", ".github/workflows/build-ios.yml"]
+permissions:
+  contents: write
 jobs:
   ipa:
     runs-on: macos-15
@@ -36,3 +38,10 @@ jobs:
           ls -l build/TheSystem-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with: { name: TheSystem-unsigned-ipa, path: build/TheSystem-unsigned.ipa, if-no-files-found: error }
+      - name: Publish as a plain .ipa download (no zip)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete ios-latest --cleanup-tag -y || true
+          gh release create ios-latest build/TheSystem-unsigned.ipa --prerelease \
+            --title "The System iOS (unsigned) ${GITHUB_SHA::7}" \
+            --notes "Unsigned IPA for LiveContainer / SideStore. Built from ${GITHUB_SHA}." --target "$GITHUB_SHA"
