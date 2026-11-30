@@ -132,7 +132,7 @@ function norm(S, td) {
   td = td || today();
   S.logs = S.logs || {}; S.weights = S.weights || {};
   ["groups", "skips", "counts", "quit", "types", "targets", "hidden", "tiers", "days", "pauses",
-   "mrank", "mname", "mlore", "steps", "alloc", "gear", "reps"].forEach(k => (S[k] = S[k] && typeof S[k] === "object" ? S[k] : {}));
+   "mrank", "mname", "mlore", "steps", "alloc", "gear", "reps", "sore", "bodyT"].forEach(k => (S[k] = S[k] && typeof S[k] === "object" ? S[k] : {}));
   ["bosses", "dungeons", "crafts", "drunk"].forEach(k => (S[k] = Array.isArray(S[k]) ? S[k] : []));
   S.settings = Object.assign({ sound: true, brief: true, toasts: "all" }, S.settings || {});
   if (typeof S.name !== "string") S.name = "Yadhu";
