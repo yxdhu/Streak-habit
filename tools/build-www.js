@@ -46,6 +46,7 @@ if (fs.existsSync(tp)) {
   /* its one inline script reads storage immediately: defer it until restore is done */
   const m = th.match(/<script>([\s\S]*)<\/script>/);
   if (m) th = th.replace(m[0], `<script src="../js/native.js"></script>\n<script>(function(){var C=${JSON.stringify(m[1]).replace(/</g, "\\u003c")};function go(){var e=document.createElement("script");e.textContent=C;document.body.appendChild(e)}(window.NATIVE&&NATIVE.ready?NATIVE.ready:Promise.resolve()).then(go,go)})()</script>`);
+  th = th.replace("</head>", '<link rel="stylesheet" href="native.css">\n</head>');
   fs.writeFileSync(tp, th);
 }
 

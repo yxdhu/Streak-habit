@@ -33,3 +33,15 @@ html.native .sheet{padding-bottom:calc(var(--sab) + 24px)}
 html.native #ovl{padding:calc(var(--sat) + 16px) 18px calc(var(--sab) + 16px)}
 html.native .ow{max-height:calc(100dvh - var(--sat) - var(--sab) - 40px);overscroll-behavior:contain}
 html.native #toasts{top:calc(var(--sat) + 6px)}
+
+/* touch targets: at least 44 pt where a finger lands */
+html.native .attr .ah{align-items:center}
+html.native .attr .ah button{min-width:44px;min-height:44px;border-radius:12px}
+html.native .seg button{min-height:40px}
+html.native .seg.sm button{min-height:36px}
+html.native summary{min-height:44px;display:flex;align-items:center}
+html.native .btn.sm{min-height:40px}
+html.native .b3d-credit a,html.native .hint a{display:inline-block;padding:8px 2px}
+html.native .sw{margin:7px 0}
+html.native .bmode3 button{min-height:40px;padding-left:14px;padding-right:14px}
+html.native .st-title{min-height:44px;display:flex;align-items:center}
