@@ -244,6 +244,24 @@ const A = window.A = {
   target(i, d) { act(() => { S.targets[i] = Math.min(7, Math.max(1, Y.targetOf(S, i) + d)); }); },
   openH(i) { U.open = i; U.sheet = null; U.month = td().slice(0, 7); render(); },
   openM(i) { U.open = null; U.sheet = "m" + i; render(); },
+  /* artwork studio: copy a prompt, add or remove a painting for one stage */
+  studio(i, open) { U.studio = open ? i : null; },
+  artCopy(i, k, mode) {
+    const L = W.M[i], txt = window.ART_DIRECTION ? ART_DIRECTION.buildPrompt(L, k, mode) : "";
+    const how = mode === "edit" ? "Attach your stage " + (k - 1) + " painting, then paste this in Gemini or ChatGPT." : "Paste it into Gemini or ChatGPT and ask for the image.";
+    const fallback = () => overlay(`<div class="ow"><h2>${esc(L.n)} · stage ${k}</h2><p class="muted">Select all and copy. ${how}</p><textarea class="in st-txt" readonly rows="12" onfocus="this.select()">${esc(txt)}</textarea><button class="btn" data-close onclick="A.closeOv()">Done</button></div>`);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => toast("PROMPT COPIED", how, "", true), fallback); else fallback();
+  },
+  artAdd(i, k, input) {
+    const f = input.files && input.files[0], L = W.M[i]; if (!f || !window.PAINT) return;
+    U.studio = i;
+    PAINT.add(L.slug, k, f).then(() => { render(); toast("PAINTING ADDED", `${L.ev[k]} now has its painting.`, "", true); })
+      .catch(e => toast("COULDN'T ADD IT", (e && e.message) || "Try saving the image to Photos first.", "", true));
+  },
+  artDel(i, k) {
+    const L = W.M[i]; if (!window.PAINT || !confirm(`Remove the stage ${k} painting of ${L.n}?`)) return;
+    U.studio = i; PAINT.remove(L.slug, k).then(render);
+  },
   closeSheet() {
     const sh = $("sheet"), done = () => { U.open = null; U.sheet = null; sh.hidden = true; render(); };
     if (sh.classList.contains("beast") && !sh.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -529,6 +547,8 @@ function viewHunt() {
       <span class="mc-f">${rchip("Boss")}<span>${won ? won + "× defeated" : runs.length ? "Encountered" : "Hidden"}</span></span></div>`; }).join("");
   const recent = D.evoEvents.slice(-6).reverse();
   return `<div class="wrap" style="max-width:1100px"><h1>The Bestiary</h1><p class="sub">${esc(MY.cycle)} · ${known} of ${list.length} creatures met.</p>
+    ${(() => { const n = list.reduce((a, i) => a + [0, 1, 2, 3].filter(k => { const sl = W.M[i].slug; return (window.CREATURE_LOCAL && CREATURE_LOCAL[sl + "-" + k]) || (window.CREATURE_ART && (CREATURE_ART[sl] || []).includes(k)); }).length, 0);
+      return `<p class="art-note">${n ? `${n} of ${list.length * 4} paintings added.` : "These are sketches."} Open a creature and tap <b>Artwork</b> to make ${n ? "the rest" : "its painting"}.</p>`; })()}
     <details class="myth card"><summary><span class="myth-k">The mythology of ${esc(MY.world)}</span><span class="myth-t">${esc(MY.tagline)}</span></summary>
       <p>${esc(MY.creation)}</p><p>${esc(MY.balance)}</p><p>${esc(MY.nostos)}</p><p class="muted">${esc(MY.naming)}</p></details>
     <div class="ord vice"><div class="ord-h"><b>The Hungering</b><span>Vices · ${vices.length} · discipline weakens them, from Ascendant to Sealed</span></div><div class="best">${vices.map(card).join("")}</div></div>
@@ -557,11 +577,30 @@ function grip(i) {
 }
 const gripName = g => (g.none ? "Unchallenged" : g.v >= 75 ? "Ascendant" : g.v >= 50 ? "Strong" : g.v >= 25 ? "Wounded" : g.v > 0 ? "Broken" : "Fading");
 const ORN = `<svg class="bx-orn" viewBox="0 0 240 14" aria-hidden="true"><path d="M0 7H96M144 7H240" stroke="currentColor" stroke-width=".8"/><path d="M120 1L128 7L120 13L112 7Z" fill="none" stroke="currentColor"/><circle cx="120" cy="7" r="1.6" fill="currentColor"/><path d="M100 7L106 4V10ZM140 7L134 4V10Z" fill="currentColor"/></svg>`;
+/* where you make the creature's paintings: a prompt per stage, and the image you add from Photos */
+function studio(i) {
+  const L = W.M[i], m = mon(i), lab = window.ART_DIRECTION ? ART_DIRECTION.LABEL[L.kind] : ["0", "1", "2", "3"];
+  const own = k => !!(window.CREATURE_LOCAL && CREATURE_LOCAL[L.slug + "-" + k]), repo = k => !!(window.CREATURE_ART && (CREATURE_ART[L.slug] || []).includes(k));
+  const done = [0, 1, 2, 3].filter(k => own(k) || repo(k)).length;
+  const row = k => {
+    const has = own(k) || repo(k);
+    const th = ART.emblem({ form: m.form, sig: L.sig, kind: L.kind, slug: L.slug, hue: m.hue, eye: L.e, env: L.env, mod: L.mod, stage: k, rank: m.rank, size: 72, noArt: !has });
+    return `<div class="st-row ${has ? "has" : ""}"><div class="st-th">${th}</div><div class="st-i"><b>Stage ${k} · ${esc(lab[k])}</b><small>${esc(L.ev[k])} · ${has ? (own(k) ? "painted on this phone" : "painted") : "sketch only"}</small>
+      <div class="st-b"><button class="btn ghost sm" onclick="A.artCopy(${i},${k},'new')">${k ? "Full prompt" : "Copy prompt"}</button>${k ? `<button class="btn ghost sm" onclick="A.artCopy(${i},${k},'edit')">Evolve prompt</button>` : ""}
+      <label class="btn sm st-add">${has ? "Replace" : "Add painting"}<input type="file" accept="image/*" onchange="A.artAdd(${i},${k},this)"></label>${own(k) ? `<button class="btn ghost sm" onclick="A.artDel(${i},${k})">Remove</button>` : ""}</div></div></div>`;
+  };
+  return `<details class="bx-studio" ${U.studio === i ? "open" : ""} ontoggle="A.studio(${i},this.open)"><summary>Artwork · ${done} of 4 stages painted</summary>
+    <div class="st-help"><p><b>1.</b> Tap <b>Copy prompt</b> for stage 0 and paste it into a free image generator such as Gemini or ChatGPT.</p>
+    <p><b>2.</b> Save the image to Photos, then tap <b>Add painting</b>.</p>
+    <p><b>3.</b> For stages 1 to 3, attach your previous stage's painting in the generator and use <b>Evolve prompt</b>, so it stays the same creature as it ${L.kind === "vice" ? "weakens" : "grows"}.</p>
+    <p class="muted">Paintings are cropped to a square and kept on this device, apart from your habit history.</p></div>
+    ${[0, 1, 2, 3].map(row).join("")}</details>`;
+}
 function monsterSheet(i) {
   const m = mon(i), r = D.hab[i], L = W.M[i], evo = m.evo, q = r.t === "q", v = L.kind === "vice", MY = window.MYTHOS;
   const un = n => (r.t === "w" ? (n === 1 ? "week" : "weeks") : n === 1 ? "day" : "days"), g = grip(i), nextEvo = evo.find(x => x > r.cur), slain = !q && r.done;
   /* vices: their strength falls as you win. virtues: their power is how consistently you keep the rite */
-  const pw = g.none ? 0 : 100 - g.v;
+  const pw = g.none ? 0 : 100 - g.v, pa = ART.artFile(L.slug, m.stage);
   const meter = v ? { k: "Its strength", lab: gripName(g), pct: g.none ? 100 : Math.max(3, g.v), cls: "g-" + gripName(g).toLowerCase() }
     : { k: "Its power", lab: g.none ? "Dormant" : pw >= 75 ? "Radiant" : pw >= 50 ? "Growing" : pw >= 25 ? "Stirring" : pw > 0 ? "Faint" : "Dormant", pct: Math.max(3, pw), cls: "p-" + (g.none ? "dormant" : pw >= 75 ? "radiant" : pw >= 50 ? "growing" : pw >= 25 ? "stirring" : "faint") };
   const custom = (S.mlore[i] || "").trim(), cname = (S.mname[i] || "").trim(), twin = L.twin != null && W.M[L.twin] ? L.twin : null;
@@ -585,7 +624,7 @@ function monsterSheet(i) {
       + sec("If Neglected", P(L.fall), "bx-shadow") + sec("The Transformation", `<p>${esc(L.becomes)}</p>`, "bx-win");
   return `<article class="bx ${L.kind}" role="dialog" aria-modal="true" aria-label="${esc(m.stageName)}" style="--mh:${L.h};--me:${L.e == null ? L.h : L.e}">
     <button class="bx-x" onclick="A.closeSheet()" aria-label="Close the bestiary">✕</button><div class="bx-scroll">
-    <header class="bx-hero"><div class="bx-art">${emb(i, 520, { hero: 1 })}${slain ? `<div class="bx-stamp">${v ? "Defeated today" : "Kept today"}</div>` : ""}</div>
+    <header class="bx-hero"><div class="bx-art ${pa ? "painted" : "sketch"}">${emb(i, 520, { hero: 1 })}${slain ? `<div class="bx-stamp">${v ? "Defeated today" : "Kept today"}</div>` : ""}${pa ? (pa.exact ? "" : `<div class="bx-tag">Painting of an earlier stage</div>`) : `<button class="bx-tag" onclick="A.studio(${i},1);document.querySelector('.bx-studio').open=true;document.querySelector('.bx-studio').scrollIntoView({behavior:'smooth'})">Sketch · add the painting ›</button>`}</div>
       <div class="bx-plate"><div class="bx-kick">${v ? "The Hungering" : "The Kindled"} · ${esc(L.cls.split(" · ").pop())} · ${m.rank}-Rank</div>
         <h1 class="bx-name">${esc(m.stageName)}</h1>
         <div class="bx-title">${esc(cname ? "Your name for this " + (v ? "foe" : "ally") : L.t)} · ${v ? ["Ascendant", "Wounded", "Bound", "Sealed"][m.stage] : ["Fledgling", "Awakened", "Exalted", "Ancient"][m.stage]}</div>
@@ -605,6 +644,7 @@ function monsterSheet(i) {
       <p class="bx-stage"><b>Now · ${esc(m.names[m.stage])}.</b> ${esc(L.stages[m.stage])}</p>${m.stage < 3 ? `<p class="bx-stage nx"><b>Next · ${m.peak > m.stage ? esc(m.names[m.stage + 1]) : "???"}.</b> ${esc(L.stages[m.stage + 1])}</p>` : ""}
       <p class="bx-note">${v ? "As your streak grows, it weakens: wounded at" : "As your streak grows, it ascends: awakened at"} ${evo[0]}, ${v ? "bound" : "exalted"} at ${evo[1]} and ${v ? "sealed" : "ancient"} at ${evo[2]} ${r.t === "w" ? "weeks" : "days"}. Each stage drops a Rift Core; the last drops an Ancient Core and the title “${v ? "Sealer of " : "Bonded to "}${esc(m.name)}”. ${v ? "A broken streak lets it regain its full strength" : "A broken streak returns it to its first form"}, but every victory stays in your history.</p></section>
     ${last.length ? `<section class="bx-s"><h3>Recent Days</h3><div class="bx-log">${last.map(d => `<div><span>${fdate(d, { weekday: "short", day: "numeric", month: "short" })}</span><small>${synced(i, d) ? "synced" : q ? "clean day" : "manual"}</small></div>`).join("")}</div></section>` : ""}
+    ${studio(i)}
     <details class="bx-cust"><summary>Customise this creature</summary><div class="card"><label class="lb" style="margin-top:0">Name</label><input class="in" style="width:100%" maxlength="40" value="${esc(S.mname[i] || "")}" placeholder="${esc(L.n)}" onchange="A.mname(${i},this.value)">
       <label class="lb">Your own words about it (shown under its meaning)</label><textarea class="in" rows="3" style="width:100%" maxlength="240" placeholder="${esc(L.lore)}" onchange="A.mlore(${i},this.value)">${esc(S.mlore[i] || "")}</textarea>
       <label class="lb">Rank (sets the XP per day)</label><div class="seg sm" style="margin:4px 0 0">${Object.keys(W.RANK).map(k => `<button class="${m.rank === k ? "on" : ""}" onclick="A.setRank(${i},'${k}')">${k} ${W.RANK[k]}</button>`).join("")}</div>
@@ -1149,6 +1189,7 @@ $("sheet").addEventListener("click", e => { if (e.target === $("sheet") && $("sh
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("ovl").hidden) closeOverlay(); else if (U.open !== null || U.sheet) A.closeSheet(); } });
 applyZoom();
 render();
+if (window.PAINT) PAINT.init().then(n => { if (n) render(); });
 (function backFromTraining() {
   let sn = null; try { sn = JSON.parse(sessionStorage.getItem("sys.snap") || "null"); sessionStorage.removeItem("sys.snap"); } catch (e) {}
   if (sn && sn.ev && sn.mats) notify(sn, snap(D), null); else briefing(false);

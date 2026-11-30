@@ -335,18 +335,21 @@ function backdrop(env, h, id) {
 /* ---------- portrait ---------- */
 /* your own artwork (art/creatures/<slug>-<stage>.webp, listed in js/creature-art.js) replaces the drawing */
 function artFile(slug, stage) {
-  const have = slug && G.CREATURE_ART && G.CREATURE_ART[slug]; if (!have || !have.length) return null;
-  const down = have.filter(k => k <= stage).sort((a, b) => b - a)[0];
-  return "art/creatures/" + slug + "-" + (down != null ? down : Math.min(...have)) + "." + (G.CREATURE_ART_EXT || "webp");
+  if (!slug) return null;
+  const local = G.CREATURE_LOCAL || {}, repo = (G.CREATURE_ART && G.CREATURE_ART[slug]) || [];
+  const src = k => local[slug + "-" + k] || (repo.includes(k) ? "art/creatures/" + slug + "-" + k + "." + (G.CREATURE_ART_EXT || "webp") : null);
+  /* the exact stage, else the nearest lower one, else the nearest higher one */
+  for (let k = stage; k >= 0; k--) { const f = src(k); if (f) return { f, exact: k === stage }; }
+  for (let k = stage + 1; k < 4; k++) { const f = src(k); if (f) return { f, exact: false }; }
+  return null;
 }
 function emblem(o) {
   const id = "v" + (++UID), size = o.size || 44, hero = !!o.hero;
-  const img = !o.unknown && !o.noArt && artFile(o.slug, o.stage || 0);
-  if (img) {
-    /* if a listed file is missing, the drawn emblem underneath shows instead */
+  const art = !o.unknown && !o.noArt && artFile(o.slug, o.stage || 0);
+  if (art) {
+    /* a painting is shown as it is: no cracks, chains or glow drawn over it. If the file is missing, the drawing shows. */
     const fb = emblem(Object.assign({}, o, { noArt: 1 })).replace('class="emb ', 'class="emb fb ');
-    const sealed = o.kind === "vice" && (o.stage || 0) >= 3;
-    return `<span class="emb img ${o.slain ? "slain" : ""} ${hero ? "hero" : ""} ${o.kind || ""} st${o.stage || 0} ${sealed ? "sealed" : ""}" style="width:${size}px;height:${size}px"><img src="${img}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('broken')">${fb}${o.kind === "vice" && o.stage ? `<svg class="weak" viewBox="0 0 100 100">${weakness(o.stage)}</svg>` : ""}${o.slain ? `<svg class="sl" viewBox="0 0 100 100"><path class="slash" d="M8 92L92 8" stroke="#ff4d6a" stroke-width="3" stroke-linecap="round"/></svg>` : ""}</span>`;
+    return `<span class="emb img ${o.slain ? "slain" : ""} ${hero ? "hero" : ""} ${o.kind || ""} st${o.stage || 0} ${art.exact ? "" : "near"}" style="width:${size}px;height:${size}px"><img src="${art.f}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('broken')">${fb}${o.slain && !hero ? `<svg class="sl" viewBox="0 0 100 100"><path class="slash" d="M8 92L92 8" stroke="#ff4d6a" stroke-width="3" stroke-linecap="round"/></svg>` : ""}</span>`;
   }
   const form = FORMS[o.form] ? o.form : ALIAS[o.form] || "shade";
   const st = Math.max(0, Math.min(3, o.stage || 0)), h = o.hue == null ? 220 : o.hue, eh = o.eye == null ? h : o.eye;
@@ -429,5 +432,5 @@ const SLOT_ICON = {
   artifact: '<path d="M24 4l16 10v20L24 44 8 34V14Z" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="24" r="7" fill="currentColor"/>'
 };
 const itemIcon = (slot, color, size) => `<svg viewBox="0 0 48 48" width="${size || 30}" height="${size || 30}" style="color:${color}" aria-hidden="true">${SLOT_ICON[slot] || SLOT_ICON.artifact}</svg>`;
-G.ART = { emblem, bottle, itemIcon, RANK_COL, FORMS: Object.keys(FORMS) };
+G.ART = { emblem, artFile, bottle, itemIcon, RANK_COL, FORMS: Object.keys(FORMS) };
 })(typeof window !== "undefined" ? window : globalThis);

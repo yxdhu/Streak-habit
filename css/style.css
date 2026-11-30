@@ -723,10 +723,10 @@ button.bhr{width:100%;text-align:left}
 .emb.img>.weak,.emb.img>.sl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .emb.img>.fb{display:none!important}
 .emb.img.broken>img{display:none}.emb.img.broken>.fb{display:block!important;position:absolute;inset:0;width:100%!important;height:100%!important}
-.emb.img.vice.st1>img{filter:saturate(.85)}.emb.img.vice.st2>img{filter:saturate(.6) brightness(.9)}
-.emb.img.sealed>img{filter:grayscale(.75) brightness(.7) contrast(1.05)}
-.emb.img.virtue.st3>img{filter:saturate(1.1) brightness(1.04)}
-.bx-art .emb.img{width:100%!important;height:clamp(180px,30vh,260px)!important}
+/* painted art fills a square, whole and unfiltered */
+.bx-art.painted .emb.img{width:100%!important;height:auto!important;aspect-ratio:1/1}
+.bx-art.painted::after{height:34%}
+.bx-art.painted~.bx-plate,.bx-art.painted+.bx-plate{margin-top:-40px}
 
 /* virtue card: ivory, gold and dawn light instead of the vice card's blood and bronze */
 .bx.virtue{color:#f1ead8;border-color:rgba(242,214,150,.45);
@@ -757,3 +757,26 @@ button.bhr{width:100%;text-align:left}
 .bx-twinb span{display:flex;flex-direction:column;gap:2px;min-width:0}
 .bx-twinb b{font:italic 700 17px/1.2 var(--fl);color:#f4ead2}.bx-twinb small{font-size:12px;color:#9b9484}
 .bx-credit{text-align:center;font-size:10.5px;color:#6f6a5f;margin:4px 16px 8px}
+
+/* ---------- artwork: sketch label, studio ---------- */
+.bx-tag{position:absolute;z-index:3;left:12px;top:12px;padding:5px 10px;border-radius:999px;background:rgba(5,6,10,.72);border:1px solid rgba(233,220,192,.3);
+  color:#e9dcc0;font:600 11px var(--fd);letter-spacing:.6px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.bx-art .bx-stamp~.bx-tag{top:48px}
+.art-note{margin:-6px 0 10px;font-size:12.5px;color:var(--mu)}
+.bx-studio{margin:0 16px 12px;border:1px solid rgba(201,164,103,.3);border-radius:12px;background:rgba(255,240,210,.025)}
+.bx-studio>summary{cursor:pointer;padding:12px 14px;font:700 12px var(--fc);letter-spacing:2px;text-transform:uppercase;color:var(--bronze)}
+.bx.virtue .bx-studio>summary{color:#e8c77e}
+.st-help{padding:0 14px 6px}
+.st-help p{font:500 13.5px/1.45 var(--fb)!important;color:#cfc8b6!important;margin:0 0 6px!important}
+.st-help p.muted{color:#8a8476!important;font-size:12px!important}
+.st-row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start;padding:12px 14px;border-top:1px solid rgba(201,164,103,.14)}
+.st-th .emb{border-radius:10px}
+.st-row:not(.has) .st-th{opacity:.6}
+.st-i b{display:block;font:700 12px var(--fc);letter-spacing:1.2px;text-transform:uppercase;color:#efe4c8}
+.st-i small{display:block;font-size:12px;color:#9b9484;margin:2px 0 8px}
+.st-b{display:flex;flex-wrap:wrap;gap:6px}
+.st-b .btn{min-height:34px;width:auto;display:inline-flex;align-items:center;margin:0;padding:6px 12px;font-size:12.5px}
+.st-add{position:relative;overflow:hidden;cursor:pointer}
+.st-add input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.ow .st-txt{width:100%;font:13px/1.45 var(--fb);margin:10px 0}
+.st-th{line-height:0}.st-i{align-self:start}

@@ -54,7 +54,7 @@ const B = [
 
   /* 1 · Rauchen aufhören */
   { n: "Kapnomora", t: "The Ash Siren", kind: V, cls: "Hungering · Siren of the Reef", slug: "kapnomora", f: "siren", mod: "ember", h: 16, e: 28, env: "reef", r: "B", twin: 3,
-    anatomy: "A gaunt, bird-limbed siren of soot. Ribs like a cage of smouldering cigarette embers, wings of smoke that never settle, a long throat that glows when she sings, and talons of charcoal gripping the reef.",
+    anatomy: "An ash-born predator the size of a ship: a skeletal, reptilian body on four too-long limbs with hooked charcoal claws, armour of charred obsidian split by glowing cracks that leak smoke, a long distorted skull with ember-filled eye sockets, and a throat that glows orange when she sings. Torn sails of smoke hang from her spine.",
     look: "She perches on a reef of black stone in a sea of ash. When she opens her mouth, ash falls like snow and the air turns sweet and grey.",
     sym: "Sailors who heard the Sirens steered onto the rocks smiling. Nicotine works the same way: it sells relief from the craving it created, and the wreck comes slowly enough that you never see the rocks.",
     origin: "Born from the need for calm. A sailor once breathed smoke to quiet his fear, and the smoke learned his name. She is that need, gone hungry.",
@@ -69,7 +69,7 @@ const B = [
     fall: "Sealed, she becomes a statue of cold ash on a silent reef. The calm she stole returns to the Wayfarer Stag, and your breath reaches the bottom of your lungs again.",
     rite: "When the song starts, move: record a TT Smo, walk five minutes, drink cold water. A craving peaks and fades within minutes if you don't feed it.",
     ev: ["Kapnomora", "Kapnomora, Hoarse-Voiced", "Kapnomora, Chained to the Reef", "Kapnomora, Sealed in Ash"],
-    stages: ["Full power: smoke-wings spread wide, ember ribs blazing, ash pouring from her mouth", "Wounded: her voice cracks, half her smoke-wing torn away, embers dimming", "Bound: iron chains pin her to the reef, the ember in her chest a dull red", "Sealed: a cold statue of grey ash, mouth closed, wings crumbled"],
+    stages: ["Full power: rearing on the reef, every crack blazing, breathing a storm of smoke and embers", "Wounded: armour shattered off her flank, a dragging leg, smoke-sails in rags, embers dimming", "Bound: staked to the reef with iron chains, thin and grey, only a dull red glow in her throat", "Sealed: curled into cold grey ash-stone like a fossil, no smoke, no glow"],
     sd: { p: "gaunt monstrous siren made of soot and ash, emaciated bird-like limbs, wings of swirling grey smoke, ribcage glowing like burning cigarette embers, ash falling from her open mouth, perched on jagged black reef rocks, stormy night sea of ash",
       n: "nude, nsfw, breasts, cleavage, beautiful woman, pretty face, angel, dragon", s: ["smoke wings fully spread, embers blazing orange, ash storm", "torn smoke wing, cracked throat, embers dimming", "heavy iron chains binding her to the reef, faint red glow", "petrified grey ash statue, crumbling wings, cold and lifeless"] } },
 
@@ -240,7 +240,7 @@ const B = [
     grows: "Every night adds a silver plume to its crest.",
     becomes: "From ending days by exhaustion to ending them by choice.",
     ev: ["Leukeros", "Leukeros, Silver-Crested", "Leukeros, Warden of the Moonlit River", "Leukeros the Ancient Night Heron"],
-    stages: ["A slender white heron in the reeds", "A crest of long silver plumes, faint moonglow", "A towering heron standing in the jaws of the Ivory Jaw", "A colossal heron of moonlight, silver crown, river shining beneath it"],
+    stages: ["A slender white heron in the reeds", "A crest of long silver plumes, faint moonglow", "A towering heron standing in the open jaws of a sleeping river giant", "A colossal heron of moonlight, silver crown, river shining beneath it"],
     sd: { p: "majestic giant white heron with moon-white glowing feathers, long silver crest plumes, silver blade-like beak, standing in a moonlit misty river among reeds, full moon, serene night, silver light",
       n: "flamingo, crane cartoon, swan, dragon, human", s: ["slender white heron among reeds", "long silver crest plumes, faint moon glow", "towering heron, glowing feathers, river reflections", "colossal heron made of moonlight, silver crown, shining river"] } },
 
@@ -303,7 +303,7 @@ const B = [
 
   /* 14 · FoMo */
   { n: "Lotophagon", t: "The Lotus Phantom", kind: V, cls: "Hungering · Phantom of the Lotus Shore", slug: "lotophagon", f: "shade", mod: "lotus", h: 286, e: 300, env: "lotus", r: "C", twin: 16,
-    anatomy: "A tall, boneless phantom with no feet, its lower body dissolving into a lake of black lotus. Its head is crowned with glowing blossoms; its face is smooth and serene, with no mouth, only two pools of soft violet light.",
+    anatomy: "A tall, many-limbed phantom: a pale, almost boneless body raised on eight thin jointed legs, part heron and part spider. Dozens of small violet eyes sit in lotus-pod pits across its face and shoulders, each looking somewhere else. It has no mouth, only a ring of soft tendrils that unfurl like petals and sip from glowing blossoms.",
     look: "It drifts over the lotus lake at night. Those who watch it too long forget why they came, and stay.",
     sym: "Odysseus' men ate the lotus and forgot they had a home to sail back to. Lotophagon is cheap, endless dopamine that steals drive and focus while feeling like rest.",
     origin: "Born from the need for pleasure and connection, cut loose from any person or purpose.",
@@ -318,13 +318,13 @@ const B = [
     fall: "Sealed, the lotus withers and the phantom thins to a wisp. Your attention returns to the Star-Owl, who has been waiting.",
     rite: "The urge comes in a wave and passes. Leave the room, put the phone in another room at night, do twenty push-ups. Change the scene and the lotus loses its scent.",
     ev: ["Lotophagon", "Lotophagon, Fading Bloom", "Lotophagon, Rooted in Salt", "Lotophagon, Withered"],
-    stages: ["Full power: a vast lake of glowing lotus, crown of blossoms blazing", "Wounded: half the lotus dark, its form flickering", "Bound: roots of salt crystal binding it to the shore", "Sealed: a withered husk of grey petals on a dry lake bed"],
+    stages: ["Full power: towering over the lake, every eye lit, tendrils feeding on a thousand blossoms", "Wounded: half its eyes clouded, two legs broken, the blossoms wilting", "Bound: crouched on the shore, salt crystal growing up its legs", "Sealed: a collapsed husk of grey petal-skin on a dry lake bed, every eye closed"],
     sd: { p: "eerie tall faceless phantom without legs, lower body dissolving into a lake of black lotus flowers, crown of glowing violet lotus blossoms, smooth blank face with two glowing violet eyes, drifting over dark water at night, hypnotic mist",
       n: "nude, nsfw, woman, sexy, beautiful face, angel, demon horns, dragon", s: ["vast lake of glowing lotus, blazing blossom crown", "half the lotus dark, form flickering and translucent", "white salt crystal roots binding it to the shore", "withered grey husk of dead petals on a dry lake bed"] } },
 
   /* 15 · K aufhören (meaning known only to you: the story stays general and editable) */
   { n: "Kenos", t: "The Hollow Craving", kind: V, cls: "Hungering · Maw of the Strait", slug: "kenos", f: "maw", h: 350, e: 0, env: "abyss", r: "C", twin: 11,
-    anatomy: "Not a body but a hole in the sea: a whirlpool-mouth ringed with concentric rows of teeth, spiralling down into nothing, with long pale feelers that reach from the rim to the surface.",
+    anatomy: "An eyeless abyssal worm that lives in a bottomless hole beneath the strait: a thick body of dark, scarred, barnacled hide, and a head that is nothing but one enormous circular mouth, ringed with row after row of teeth spiralling down its throat. Long pale feelers around the rim taste the water for the next thing to swallow.",
     look: "In the middle of a black strait the water starts to turn. Three times a day it swallows the sea and spits it back out, and it's never full.",
     sym: "Sailors feared a whirlpool that swallowed everything and kept nothing. Kenos is a craving: it asks to be fed, and feeding it only makes the hole bigger. You named this one K, so you know exactly what it is. Write its story in your own words below.",
     origin: "Born from an emptiness someone tried to fill with the wrong thing, again and again.",
@@ -339,7 +339,7 @@ const B = [
     fall: "Sealed, the water goes still and the maw closes into a calm black mirror. The calm it stole returns to the Moon-Wing.",
     rite: "Name the craving out loud, wait ten minutes, and do something with your hands. Cravings are waves: they rise, peak and fall.",
     ev: ["Kenos", "Kenos, Slowing Tide", "Kenos, Chained Strait", "Kenos, Stilled"],
-    stages: ["Full power: a roaring whirlpool, rings of teeth, feelers lashing", "Wounded: the spin slows, teeth breaking off into the deep", "Bound: great chains of black iron across the strait, the maw half closed", "Sealed: still black water, a closed scar on the sea's surface"],
+    stages: ["Full power: erupting from the whirlpool, maw wide open, feelers lashing", "Wounded: rows of teeth broken, a feeler torn away, the whirlpool slowing", "Bound: black chains across the strait forcing its maw half closed", "Sealed: shrunken and coiled on the sea floor, its mouth grown shut"],
     sd: { p: "colossal whirlpool maw in a dark sea strait, concentric rings of jagged teeth spiraling down into an abyss, pale long feelers reaching from the rim, storm clouds, churning black water, ominous red glow from the depths",
       n: "dragon, fish, cute, human, ship close-up", s: ["roaring whirlpool, rings of teeth, lashing feelers", "slowing spin, broken teeth falling into the deep", "huge black iron chains across the strait, half-closed maw", "still black water, a closed scar on the sea surface, calm"] } },
 
@@ -364,7 +364,7 @@ const B = [
 
   /* 17 · YA aufhören (meaning known only to you) */
   { n: "Chrysomas", t: "The Golden Snare", kind: V, cls: "Hungering · Hydra of the Gilded Deep", slug: "chrysomas", f: "serpent", mod: "hydra", h: 46, e: 30, env: "sea", r: "C", twin: 8,
-    anatomy: "A sea-hydra with a single bloated body and many long necks, each ending in a different head, and each head holding a glittering bait in its jaws: a coin, a jewel, a lit screen, a key.",
+    anatomy: "A parasitic sea-hydra: one bloated body of liquid-gold skin rooted to the rock by feeding tubes, and seven thin necks of gold-plated vertebrae, each ending in an eyeless head that holds a glittering bait in its jaws: a coin, a jewel, a key, a small glowing screen. At every joint, raw red flesh shows through the gold.",
     look: "It rises out of a gilded sea at sunset. Every head smiles. Every bait is exactly what you wanted.",
     sym: "Gold in the old stories is rarely just gold; it's bait. Chrysomas is whatever glitters enough to pull you off course, and like a hydra, giving in once only grows another head. You named this one YA, so you know what it really is. Write its story in your own words below.",
     origin: "Born from the need for novelty and reward, which learned that a shortcut is easier to sell than a road.",
@@ -499,7 +499,7 @@ const B = [
 
   /* 24 · No unnecessary spending */
   { n: "Charyx", t: "The Hoard-Shell", kind: V, cls: "Hungering · Hoarder", slug: "charyx", f: "sigil", sig: 24, h: 52, e: 45, env: "sea", r: "D", twin: 23,
-    anatomy: "A colossal hermit crab with no shell of its own. On its back it carries a teetering mound of everything it ever bought, still in wrappers and boxes, and its soft pale body is always a little too big for the pile.",
+    anatomy: "A colossal hermit-crab beast with bronze-green armoured legs, two huge mismatched crushing claws, and a heavy beetle-like head with mandibles and clusters of stalked eyes. It has no shell of its own: on its back it carries a towering hoard of coins, chests and boxed goods, grown into its soft pale body by metal veins. It is always a little too big for the pile.",
     look: "It scuttles along a beach of coins, looking for a bigger shell. It always finds one, and it's never enough.",
     sym: "A hermit crab must keep finding bigger shells. Charyx is impulse spending: buying a feeling of safety or reward that never lasts, so you need the next thing, and the next.",
     origin: "Born from the need for security and reward, which learned that buying feels like both for a few minutes.",
@@ -514,7 +514,7 @@ const B = [
     fall: "Sealed, it abandons the pile and crawls into the sea; the money it hoarded returns as comb in Melissara's hive.",
     rite: "Wait 48 hours before any purchase you didn't plan. If you still want it then, it isn't the crab talking.",
     ev: ["Charyx", "Charyx, Shedding Boxes", "Charyx, Pinned Beneath the Pile", "Charyx, Shell-less"],
-    stages: ["Full power: a towering pile of packages on its back, claws snatching", "Wounded: the pile collapsing, boxes tumbling into the sea", "Bound: pinned under its own fallen hoard", "Sealed: a soft, shell-less crab crawling into the sea, leaving the pile behind"],
+    stages: ["Full power: rearing over its hoard, both claws open, every eye on you", "Wounded: the hoard avalanching off its back, a claw broken at the joint", "Bound: pinned under its own fallen hoard", "Sealed: a soft, shell-less crab crawling into the sea, leaving the pile behind"],
     sd: { p: "colossal monstrous hermit crab with pale soft body, carrying a towering teetering mound of shopping boxes, packages and gold coins as its shell, giant claws, scuttling on a beach of coins under a stormy sunset, ominous",
       n: "cute, cartoon, food, crab dish, dragon, human", s: ["towering pile of packages, claws snatching", "pile collapsing, boxes tumbling into the waves", "pinned beneath its own fallen hoard", "soft shell-less crab crawling into the sea, abandoned pile"] } },
 
