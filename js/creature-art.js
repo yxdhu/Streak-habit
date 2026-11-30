@@ -15,6 +15,8 @@ window.CREATURE_ART = {
   kenos: [0, 1, 2, 3],
   khepran: [0, 1, 2, 3],
   lotophagon: [0, 1, 2, 3],
+  mastodor: [0, 1, 2, 3],
   odontis: [0, 1, 2, 3],
   taurox: [0, 1, 2, 3],
+  thalassornis: [0, 1, 2, 3],
 };
