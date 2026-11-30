@@ -287,6 +287,20 @@ const FORMS = {
     return s;
   }
 };
+/* silhouette form: an original creature silhouette from js/sigils.js (game-icons.net, CC BY 3.0),
+   lit and layered like the hand-drawn forms. Virtues gain runic markings as they ascend. */
+FORMS.sigil = function (P) {
+  const S = G.SIGILS && G.SIGILS[P.sig]; if (!S) return FORMS.shade(P);
+  const v = P.kind !== "vice";
+  /* the hero banner is wider than tall and crops top and bottom, so the silhouette sits smaller and lower there */
+  const t = P.hero ? "translate(27 27) scale(" + (46 / 512) + ")" : "translate(9 10) scale(" + (82 / 512) + ")";
+  let s = `<g transform="${t}">`;
+  s += `<path d="${S.d}" fill="none" stroke="${P.c}" stroke-width="${v ? 30 : 16}" stroke-opacity="${v ? 0.16 + P.st * 0.07 : 0.14}" stroke-linejoin="round"/>`;
+  s += `<path d="${S.d}" fill="url(#${P.id}b)" stroke="${P.c}" stroke-width="5" stroke-opacity="${0.55 + P.st * 0.12}" stroke-linejoin="round"/>`;
+  if (v && P.st >= 1) s += `<path d="${S.d}" fill="url(#${P.id}rn)" opacity="${(P.hero ? 0.12 : 0.3) + P.st * (P.hero ? 0.09 : 0.17)}"/>`;
+  s += `<path d="${S.d}" fill="url(#${P.id}sh)"/></g>`;
+  return s;
+};
 /* older form names (dungeon bosses, Iron Warden) map onto the new bodies */
 const ALIAS = { golem: "colossus", demon: "titan", wraith: "shade", stalker: "shade", goblin: "beast", slime: "worm", spirit: "shade", guardian: "colossus" };
 
@@ -308,43 +322,71 @@ function backdrop(env, h, id) {
     case "cliff": return `<path d="M0 100L0 30L8 34L12 50L18 56L16 100Z" fill="${sil}"/><path d="M100 100L100 40L92 46L90 60L84 64L86 100Z" fill="${sil}"/>` + stars(8);
     case "reef": case "abyss": return (env === "abyss" ? "" : stars(6)) + sea + `<path d="M0 100L4 80L10 86L16 76L22 100ZM100 100L96 78L90 86L84 74L78 100Z" fill="${sil}"/>`;
     case "isle": return stars(8) + sea + `<path d="M0 78C8 70 18 68 26 74L26 80L0 80Z" fill="${sil}"/><path d="M84 76L86 60L87 76M90 76L91 64L92 76" stroke="${sil}" stroke-width="1"/>`;
+    case "dawn": return `<circle cx="50" cy="78" r="30" fill="hsl(${h} 90% 70%)" opacity=".18"/><circle cx="50" cy="78" r="14" fill="hsl(40 95% 75%)" opacity=".35"/>` + sea;
+    case "peaks": return `<path d="M0 100L0 70L12 56L20 64L32 46L42 60L50 52L60 64L70 44L82 62L92 54L100 66L100 100Z" fill="${sil}"/><path d="M0 84C20 80 40 86 60 82C78 79 90 83 100 81L100 100L0 100Z" fill="${dim}" opacity=".7"/>`;
+    case "grove": return [6, 16, 84, 94].map((x, k) => `<path d="M${x - 2} 100L${x - 1} ${20 + k * 6}L${x + 1} ${20 + k * 6}L${x + 2} 100Z" fill="${sil}"/>`).join("") + [30, 50, 70].map((x, k) => `<path d="M${x - 3} 0L${x + 3} 0L${x + 12} 100L${x - 6} 100Z" fill="hsl(${h} 80% 80%)" opacity="${0.05 + k * 0.015}"/>`).join("");
+    case "aurora": return stars(16) + [0, 1, 2].map(k => `<path d="M0 ${18 + k * 7}C25 ${8 + k * 7} 45 ${28 + k * 6} 70 ${14 + k * 7}C82 ${8 + k * 6} 92 ${18 + k * 6} 100 ${12 + k * 7}" stroke="hsl(${150 + k * 30} 80% 60%)" stroke-width="${4 - k}" fill="none" opacity="${0.22 - k * 0.05}"/>`).join("") + `<path d="M0 88C30 84 70 90 100 86L100 100L0 100Z" fill="${dim}" opacity=".8"/>`;
+    case "moon": return stars(20) + `<circle cx="50" cy="30" r="20" fill="hsl(${h} 40% 88%)" opacity=".2"/><circle cx="50" cy="30" r="13" fill="hsl(${h} 30% 90%)" opacity=".28"/>`;
+    case "temple": return cols(4) + cols(84) + [36, 56].map(x => `<path d="M${x} 0L${x + 8} 0L${x + 18} 100L${x - 6} 100Z" fill="hsl(${h} 80% 82%)" opacity=".07"/>`).join("");
     case "sea": default: return stars(10) + sea + `<path d="M8 76L10 58L11 76M16 77L17 64L18 77" stroke="${sil}" stroke-width=".9"/>`;
   }
 }
 
 /* ---------- portrait ---------- */
+/* your own artwork (art/creatures/<slug>-<stage>.webp, listed in js/creature-art.js) replaces the drawing */
+function artFile(slug, stage) {
+  const have = slug && G.CREATURE_ART && G.CREATURE_ART[slug]; if (!have || !have.length) return null;
+  const down = have.filter(k => k <= stage).sort((a, b) => b - a)[0];
+  return "art/creatures/" + slug + "-" + (down != null ? down : Math.min(...have)) + "." + (G.CREATURE_ART_EXT || "webp");
+}
 function emblem(o) {
   const id = "v" + (++UID), size = o.size || 44, hero = !!o.hero;
+  const img = !o.unknown && !o.noArt && artFile(o.slug, o.stage || 0);
+  if (img) {
+    /* if a listed file is missing, the drawn emblem underneath shows instead */
+    const fb = emblem(Object.assign({}, o, { noArt: 1 })).replace('class="emb ', 'class="emb fb ');
+    const sealed = o.kind === "vice" && (o.stage || 0) >= 3;
+    return `<span class="emb img ${o.slain ? "slain" : ""} ${hero ? "hero" : ""} ${o.kind || ""} st${o.stage || 0} ${sealed ? "sealed" : ""}" style="width:${size}px;height:${size}px"><img src="${img}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('broken')">${fb}${o.kind === "vice" && o.stage ? `<svg class="weak" viewBox="0 0 100 100">${weakness(o.stage)}</svg>` : ""}${o.slain ? `<svg class="sl" viewBox="0 0 100 100"><path class="slash" d="M8 92L92 8" stroke="#ff4d6a" stroke-width="3" stroke-linecap="round"/></svg>` : ""}</span>`;
+  }
   const form = FORMS[o.form] ? o.form : ALIAS[o.form] || "shade";
   const st = Math.max(0, Math.min(3, o.stage || 0)), h = o.hue == null ? 220 : o.hue, eh = o.eye == null ? h : o.eye;
-  const cls = `emb ${o.slain ? "slain" : ""} ${o.unknown ? "unk" : ""} ${hero ? "hero" : ""} st${st}`;
+  const cls = `emb ${o.slain ? "slain" : ""} ${o.unknown ? "unk" : ""} ${hero ? "hero" : ""} ${o.kind || ""} st${st} ${o.kind === "vice" && st >= 3 ? "sealed" : ""}`;
   const vb = hero ? "0 0 100 100" : "4 4 92 92";
   if (o.unknown) {
-    const P = { id, st: 0, mod: o.mod, env: o.env, c: "#33406a", k: "#05070f", hl: "#1b2546", e: "#000", eyes: [] };
+    const P = { id, st: 0, sig: o.sig, kind: o.kind, mod: o.mod, env: o.env, c: "#33406a", k: "#05070f", hl: "#1b2546", e: "#000", eyes: [] };
     const body = FORMS[form](P);
     return `<svg class="${cls}" viewBox="${vb}" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121a36"/><stop offset="1" stop-color="#05070f"/></linearGradient>
       <radialGradient id="${id}v"><stop offset="0" stop-color="#0b1022"/><stop offset="1" stop-color="#000"/></radialGradient><radialGradient id="${id}i"><stop offset="0" stop-color="#0b1022"/><stop offset="1" stop-color="#000"/></radialGradient><radialGradient id="${id}s"><stop offset="0" stop-color="#121a36"/><stop offset="1" stop-color="#05070f"/></radialGradient>
       <radialGradient id="${id}bg" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#1a2446"/><stop offset="1" stop-color="#03050b"/></radialGradient></defs>
       <filter id="${id}u" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 .035 0 0 0 0 .045 0 0 0 0 .09 0 0 0 1 0"/></filter><rect width="100" height="100" fill="url(#${id}bg)"/><g filter="url(#${id}u)">${body}</g><text x="50" y="58" text-anchor="middle" font-size="22" fill="#3a4a7a" font-family="serif">?</text></svg>`;
   }
-  const lit = 58 + st * 4, eyeCol = st >= 3 ? "#ffe08a" : `hsl(${eh} 100% ${70 + st * 4}%)`;
-  const P = { id, st, mod: o.mod, env: o.env, eyes: [], c: `hsl(${h} 85% ${lit}%)`, k: `hsl(${h} 45% 4%)`, hl: `hsl(${h} 55% 40%)`, e: eyeCol };
+  /* vices weaken as you win: full power at stage 0, then cracked, chained and sealed.
+     virtues ascend: markings, then rays, then a halo of light. */
+  const vice = o.kind === "vice", virtue = o.kind === "virtue", wk = vice ? st : 0, pw = vice ? [2, 1, 1, 0][st] : st;
+  const lit = (virtue ? 66 : 58) + pw * 4, eyeCol = vice && st >= 3 ? "#7b8194" : virtue && st >= 3 ? "#fff6d8" : !vice && !virtue && st >= 3 ? "#ffe08a" : `hsl(${eh} 100% ${70 + pw * 4}%)`;
+  const P = { id, st: pw, hero, kind: o.kind, sig: o.sig, mod: o.mod, env: o.env, eyes: [], c: `hsl(${h} 85% ${lit}%)`, k: `hsl(${h} 45% 4%)`, hl: `hsl(${h} 55% 40%)`, e: eyeCol };
   const body = FORMS[form](P);
   const eyes = P.eyes.map(([x, y, r, sh]) => {
     const core = sh === 1 ? `<ellipse cx="${x}" cy="${y}" rx="${f1(r * 1.25)}" ry="${f1(r * 0.55)}" fill="${eyeCol}"/>` : sh === 2 ? `<rect x="${f1(x - r * 1.4)}" y="${f1(y - r * 0.45)}" width="${f1(r * 2.8)}" height="${f1(r * 0.9)}" fill="${eyeCol}"/>` : `<circle cx="${x}" cy="${y}" r="${r}" fill="${eyeCol}"/>`;
     return `<circle cx="${x}" cy="${y}" r="${f1(r * (3.4 + st * 0.5))}" fill="url(#${id}e)"/>${core}<circle cx="${x}" cy="${y}" r="${f1(r * 0.35)}" fill="#fff" opacity=".9"/>`;
   }).join("");
   const g = P.glow ? `<circle cx="${P.glow[0]}" cy="${P.glow[1]}" r="${P.glow[2] * 2}" fill="url(#${id}e)" opacity=".7"/>` : "";
-  const aura = st >= 2 ? `<g class="aura"><circle cx="50" cy="44" r="40" fill="none" stroke="hsl(${h} 90% 65%)" stroke-width=".6" stroke-dasharray="2 5" opacity=".5"/><circle cx="50" cy="44" r="34" fill="none" stroke="hsl(${h} 90% 70%)" stroke-width=".4" stroke-dasharray="8 4 1 4" opacity=".4"/></g>` : "";
-  const crown = st >= 3 ? `<g opacity=".95"><circle cx="50" cy="20" r="15" fill="none" stroke="#f2c46d" stroke-width=".7" opacity=".6"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => { const a = Math.PI * (1.1 + k * 0.1), x = 50 + Math.cos(a) * 15, y = 20 + Math.sin(a) * 15; return `<path d="M${f1(x - Math.cos(a + 1.57) * 1.2)} ${f1(y - Math.sin(a + 1.57) * 1.2)}L${f1(50 + Math.cos(a) * 20)} ${f1(20 + Math.sin(a) * 20)}L${f1(x + Math.cos(a + 1.57) * 1.2)} ${f1(y + Math.sin(a + 1.57) * 1.2)}Z" fill="#f2c46d"/>`; }).join("")}</g>` : "";
+  const aura = (vice ? pw >= 2 : st >= 2) ? `<g class="aura"><circle cx="50" cy="44" r="40" fill="none" stroke="hsl(${h} 90% 65%)" stroke-width=".6" stroke-dasharray="2 5" opacity=".5"/><circle cx="50" cy="44" r="34" fill="none" stroke="hsl(${h} 90% 70%)" stroke-width=".4" stroke-dasharray="8 4 1 4" opacity=".4"/></g>` : "";
+  const rays = virtue && st >= 2 ? `<g class="rays" opacity="${st >= 3 ? 0.5 : 0.32}">${Array.from({ length: 14 }, (_, k) => { const a = (k / 14) * Math.PI * 2; return `<path d="M50 44L${f1(50 + Math.cos(a - 0.05) * 70)} ${f1(44 + Math.sin(a - 0.05) * 70)}L${f1(50 + Math.cos(a + 0.05) * 70)} ${f1(44 + Math.sin(a + 0.05) * 70)}Z" fill="hsl(${eh} 90% 85%)" opacity="${k % 2 ? 0.35 : 0.6}"/>`; }).join("")}</g>` : "";
+  const halo = virtue && st >= 3 ? `<g><circle cx="50" cy="40" r="44" fill="none" stroke="#fff1c4" stroke-width=".8" opacity=".75"/><circle cx="50" cy="40" r="41" fill="none" stroke="#f2c46d" stroke-width=".5" stroke-dasharray="1 2.4" opacity=".9"/>${Array.from({ length: 24 }, (_, k) => { const a = (k / 24) * Math.PI * 2; return `<path d="M${f1(50 + Math.cos(a) * 44)} ${f1(40 + Math.sin(a) * 44)}L${f1(50 + Math.cos(a) * (k % 3 ? 46 : 49))} ${f1(40 + Math.sin(a) * (k % 3 ? 46 : 49))}" stroke="#fff1c4" stroke-width=".7" opacity=".8"/>`; }).join("")}</g>` : "";
+  const crown = !vice && !virtue && st >= 3 ? `<g opacity=".95"><circle cx="50" cy="20" r="15" fill="none" stroke="#f2c46d" stroke-width=".7" opacity=".6"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => { const a = Math.PI * (1.1 + k * 0.1), x = 50 + Math.cos(a) * 15, y = 20 + Math.sin(a) * 15; return `<path d="M${f1(x - Math.cos(a + 1.57) * 1.2)} ${f1(y - Math.sin(a + 1.57) * 1.2)}L${f1(50 + Math.cos(a) * 20)} ${f1(20 + Math.sin(a) * 20)}L${f1(x + Math.cos(a + 1.57) * 1.2)} ${f1(y + Math.sin(a + 1.57) * 1.2)}Z" fill="#f2c46d"/>`; }).join("")}</g>` : "";
   const embers = st >= 1 || hero ? Array.from({ length: hero ? 16 : 3 + st * 2 }, (_, k) => `<circle class="emr" cx="${(k * 31 + 11) % 96 + 2}" cy="${60 + ((k * 17) % 36)}" r="${0.4 + (k % 3) * 0.25}" fill="hsl(${eh} 100% 75%)" style="animation-delay:${(k * 0.37) % 3}s"/>`).join("") : "";
   const fog = hero ? `<filter id="${id}f" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .04" numOctaves="3" seed="${(h * 7) % 97}"/><feColorMatrix values="0 0 0 0 .55 0 0 0 0 .6 0 0 0 0 .75 1.2 0 0 0 -.62"/></filter>` : "";
   const slash = o.slain ? `<path class="slash" d="M8 92L92 8" stroke="#ff4d6a" stroke-width="3" stroke-linecap="round"/><path d="M8 92L92 8" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".8"/>` : "";
   return `<svg class="${cls}" viewBox="${vb}" width="${size}" height="${size}" ${hero ? 'preserveAspectRatio="xMidYMid slice"' : ""} aria-hidden="true" style="--mc:hsl(${h} 85% ${lit}%)">
   <defs>
-    <radialGradient id="${id}bg" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="hsl(${h} 55% ${18 + st * 3}%)"/><stop offset=".45" stop-color="hsl(${h} 50% 8%)"/><stop offset="1" stop-color="#020308"/></radialGradient>
+    <radialGradient id="${id}bg" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="hsl(${h} ${virtue ? 50 : 55}% ${virtue ? 30 + st * 4 : 18 + pw * 3}%)"/><stop offset=".45" stop-color="hsl(${h} 50% ${virtue ? 13 : 8}%)"/><stop offset="1" stop-color="#020308"/></radialGradient>
     <radialGradient id="${id}l" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="hsl(${h} 95% 62%)" stop-opacity="${0.5 + st * 0.08}"/><stop offset="1" stop-color="hsl(${h} 95% 62%)" stop-opacity="0"/></radialGradient>
-    <linearGradient id="${id}b" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="hsl(${h} 32% ${22 + st * 2}%)"/><stop offset=".5" stop-color="hsl(${h} 38% 11%)"/><stop offset="1" stop-color="hsl(${h} 45% 4%)"/></linearGradient>
+    ${virtue ? `<linearGradient id="${id}b" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="hsl(${h} 55% ${70 + st * 4}%)"/><stop offset=".45" stop-color="hsl(${h} 45% ${44 + st * 3}%)"/><stop offset="1" stop-color="hsl(${h} 50% 18%)"/></linearGradient>`
+      : `<linearGradient id="${id}b" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="hsl(${h} 32% ${22 + pw * 2}%)"/><stop offset=".5" stop-color="hsl(${h} 38% 11%)"/><stop offset="1" stop-color="hsl(${h} 45% 4%)"/></linearGradient>`}
+    <pattern id="${id}rn" width="128" height="128" patternUnits="userSpaceOnUse"><path d="M20 16L36 36L20 56M60 20L84 20M72 10L72 48M96 80L112 96L96 112M24 92A16 16 0 1 0 56 92" fill="none" stroke="hsl(${eh} 100% 88%)" stroke-width="6" stroke-linecap="round"/></pattern>
+    <filter id="${id}ds" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="${vice ? [1, 0.75, 0.45, 0.08][st] : 1}"/></filter>
+    <linearGradient id="${id}sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${virtue ? 0.22 : 0.06}"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
     <radialGradient id="${id}s" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="hsl(${h} 30% 34%)"/><stop offset="1" stop-color="hsl(${h} 40% 12%)"/></radialGradient>
     <radialGradient id="${id}e"><stop offset="0" stop-color="${eyeCol}" stop-opacity=".9"/><stop offset=".35" stop-color="${eyeCol}" stop-opacity=".35"/><stop offset="1" stop-color="${eyeCol}" stop-opacity="0"/></radialGradient>
     <radialGradient id="${id}v"><stop offset="0" stop-color="hsl(${eh} 100% 60%)" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
@@ -354,13 +396,22 @@ function emblem(o) {
     ${fog}${hero ? `<linearGradient id="${id}mg" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#fff" stop-opacity="1"/></linearGradient><mask id="${id}mm"><rect width="100" height="100" fill="url(#${id}mg)"/></mask>` : ""}
   </defs>
   <rect width="100" height="100" fill="url(#${id}bg)"/>${backdrop(o.env, h, id)}
-  <circle cx="50" cy="40" r="${36 + st * 3}" fill="url(#${id}l)"/>${aura}${crown}
-  <g class="body">${body}${g}<g class="eyes">${eyes}</g></g>
+  ${rays}<circle cx="50" cy="40" r="${36 + pw * 3}" fill="url(#${id}l)"/>${aura}${halo}${crown}
+  <g class="body" ${vice && wk ? `filter="url(#${id}ds)"` : ""}>${body}${g}<g class="eyes">${eyes}</g></g>${vice && wk ? weakness(wk) : ""}
   ${hero ? `<g mask="url(#${id}mm)"><rect class="mist" width="100" height="100" filter="url(#${id}f)" opacity=".55"/></g>` : ""}
   <rect y="70" width="100" height="30" fill="url(#${id}fg)"/>${embers}
   <rect width="100" height="100" fill="url(#${id}vg)"/>${slash}</svg>`;
 }
 
+/* a vice losing its power: cracks (1), iron chains (2), and a seal over a petrified body (3) */
+function weakness(k) {
+  let s = "";
+  if (k >= 1) s += `<path d="M30 20L38 34L33 40L42 52M66 24L60 36L66 44L58 58M44 64L50 72L46 82M24 60L32 66" fill="none" stroke="#e8eefc" stroke-width=".9" stroke-linecap="round" opacity=".75"/><path d="M30 20L38 34L33 40L42 52M66 24L60 36L66 44L58 58" fill="none" stroke="#000" stroke-width="2.2" opacity=".35" transform="translate(.6 .6)"/>`;
+  if (k >= 2) { const link = (x, y, a) => `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="3.2" ry="1.8" fill="none" stroke="#9aa3b8" stroke-width="1.3" transform="rotate(${a} ${f1(x)} ${f1(y)})"/>`;
+    for (let i = 0; i < 16; i++) { s += link(4 + i * 6, 30 + i * 3.4, 30 + (i % 2) * 60); s += link(96 - i * 6, 34 + i * 3.2, -30 - (i % 2) * 60); } }
+  if (k >= 3) s += `<g opacity=".85"><circle cx="50" cy="48" r="16" fill="rgba(6,10,24,.55)" stroke="#8fd2ff" stroke-width="1.2"/><circle cx="50" cy="48" r="12.5" fill="none" stroke="#8fd2ff" stroke-width=".6" stroke-dasharray="1.5 2"/><path d="M50 37L50 59M39 48L61 48M42 40L58 56M58 40L42 56" stroke="#8fd2ff" stroke-width=".9" opacity=".8"/><circle cx="50" cy="48" r="3" fill="#8fd2ff"/></g>`;
+  return s;
+}
 /* potion bottle and item glyphs */
 function bottle(color, size) {
   return `<svg viewBox="0 0 40 48" width="${size || 36}" height="${(size || 36) * 1.2}" aria-hidden="true"><path d="M15 3h10v9c7 3 11 9 11 17 0 10-7 17-16 17S4 39 4 29c0-8 4-14 11-17Z" fill="rgba(255,255,255,.08)" stroke="rgba(220,230,255,.5)" stroke-width="1.5"/>

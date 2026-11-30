@@ -69,7 +69,8 @@ const KGF = (() => { try { return new Intl.NumberFormat(undefined, { minimumFrac
 const kgf = v => (KGF ? KGF.format(v) : (Math.round(v * 100) / 100).toFixed(1));
 const kgd = v => (v > 0 ? "+" : v < 0 ? "−" : "±") + kgf(Math.abs(v));
 const mon = i => D.monsters[i];
-const emb = (i, size, extra) => { const m = mon(i), L = W.M[i]; return ART.emblem(Object.assign({ form: m.form, hue: m.hue, eye: L.e, env: L.env, mod: L.mod, stage: m.stage, rank: m.rank, size }, extra || {})); };
+const emb = (i, size, extra) => { const m = mon(i), L = W.M[i]; return ART.emblem(Object.assign({ form: m.form, sig: L.sig, kind: L.kind, slug: L.slug, hue: m.hue, eye: L.e, env: L.env, mod: L.mod, stage: m.stage, rank: m.rank, size }, extra || {})); };
+const isVice = i => W.M[i].kind === "vice";
 const auraToday = () => { const x = S.drunk.filter(z => z.d === td()).pop(); const p = x && W.POT.find(q => q.k === x.p); return p ? p.c : null; };
 
 /* ---------- sound (optional) ---------- */
@@ -142,7 +143,7 @@ function notify(B, N, el) {
   const g = gained.reduce((s, e) => s + e.xp, 0), l = lost.reduce((s, e) => s + e.xp, 0);
   if (g - l) floatXP(el, g - l);
   const quests = gained.filter(e => e.src === "habit");
-  if (quests.length === 1) { const e = quests[0], m = mon(e.i); toast("QUEST COMPLETED", `${m.stageName} has been ${D.hab[e.i].t === "q" ? "held back" : "defeated"}.  +${e.xp} XP`, "q"); }
+  if (quests.length === 1) { const e = quests[0], m = mon(e.i); toast("QUEST COMPLETED", isVice(e.i) ? `${m.stageName} has been ${D.hab[e.i].t === "q" ? "held back" : "defeated"}.  +${e.xp} XP` : `${m.stageName} grows stronger.  +${e.xp} XP`, "q"); }
   else if (quests.length > 1) toast("QUESTS COMPLETED", `${quests.length} monsters defeated  +${quests.reduce((s, e) => s + e.xp, 0)} XP`, "q");
   let bonus = false;
   gained.forEach(e => {
@@ -156,7 +157,9 @@ function notify(B, N, el) {
     }
   });
   const be = new Set(B.evo);
-  D.evoEvents.filter(e => !be.has(e.i + ":" + e.k)).forEach(e => toast("MONSTER EVOLVED", `${mon(e.i).names[e.k - 1]} has become ${e.name}. ${e.k === 3 ? "Ancient Core" : "Rift Core"} acquired.`, "evo", true));
+  D.evoEvents.filter(e => !be.has(e.i + ":" + e.k)).forEach(e => isVice(e.i)
+    ? toast(e.k === 3 ? "VICE SEALED" : "VICE WEAKENED", `${mon(e.i).name} is now ${e.name}. ${e.k === 3 ? "Ancient Core" : "Rift Core"} acquired.`, "evo", true)
+    : toast("VIRTUE ASCENDED", `${mon(e.i).names[e.k - 1]} has become ${e.name}. ${e.k === 3 ? "Ancient Core" : "Rift Core"} acquired.`, "evo", true));
   Y.ATTR_KEYS.forEach(k => { if (N.attrs[k].lv > B.attrs[k].lv) toast(`YOUR ${N.attrs[k].n.toUpperCase()} HAS INCREASED`, `${k}  ${B.attrs[k].lv} → ${N.attrs[k].lv}`, "a"); });
   Object.keys(N.mats).forEach(k => { const d = N.mats[k] - (B.mats[k] || 0); if (d > 0 && k !== "core" && k !== "ancient" && k !== "sigil") toast("MATERIAL ACQUIRED", `${W.MAT[k].n} ×${d}`, "a"); });
   const bi = new Set(B.items); D.items.filter(x => x.date && !bi.has(x.k)).forEach(x => toast(`${x.r.toUpperCase()} ITEM ACQUIRED`, `${x.n}`, "rare", true));
@@ -511,23 +514,28 @@ function viewBosses() {
 
 /* ---------- HUNT tab (bestiary) ---------- */
 function viewHunt() {
-  const list = H.map((_, i) => i).filter(i => !Y.hidden(S, i));
+  const list = H.map((_, i) => i).filter(i => !Y.hidden(S, i)), MY = window.MYTHOS;
   const known = list.filter(i => mon(i).defeats > 0).length;
   const card = i => {
-    const m = mon(i), unk = !m.defeats;
+    const m = mon(i), unk = !m.defeats, L = W.M[i], v = L.kind === "vice";
     const pips = [0, 1, 2, 3].map(k => `<i class="${m.peak >= k ? "on" : ""} ${m.stage === k ? "cur" : ""}"></i>`).join("");
-    return `<button class="mc ${unk ? "unk" : ""}" onclick="A.openM(${i})">${unk ? ART.emblem({ form: m.form, mod: W.M[i].mod, unknown: 1, size: 84 }) : emb(i, 84)}
-      <b>${unk ? "???" : esc(m.stageName)}</b><small class="mc-t">${unk ? "Undiscovered · tap to study" : esc(W.M[i].t)}</small><small>${esc(H[i].n)}</small>
-      <span class="mc-f">${rchip(m.rank)}<span>${unk ? "Undiscovered" : fmt(m.defeats) + " slain"}</span></span><span class="pips">${pips}</span></button>`;
+    return `<button class="mc ${unk ? "unk" : ""} ${L.kind}" onclick="A.openM(${i})">${unk ? ART.emblem({ form: m.form, sig: L.sig, kind: L.kind, mod: L.mod, unknown: 1, size: 84 }) : emb(i, 84)}
+      <b>${unk ? "???" : esc(m.stageName)}</b><small class="mc-t">${unk ? "Undiscovered · tap to study" : esc(L.t)}</small><small>${esc(H[i].n)}</small>
+      <span class="mc-f">${rchip(m.rank)}<span>${unk ? "Undiscovered" : v ? fmt(m.defeats) + (D.hab[i].t === "q" ? " clean days" : " defeats") : fmt(m.defeats) + " days kept"}</span></span><span class="pips">${pips}</span></button>`;
   };
+  const vices = list.filter(isVice), virt = list.filter(i => !isVice(i));
   const bossesSeen = W.DUN.map(d => { const runs = D.dungeons.filter(x => x.run.k === d.k), won = runs.filter(x => x.cleared).length;
     return `<div class="mc ${runs.length ? "" : "unk"}">${ART.emblem({ form: d.f, hue: d.h, stage: 3, rank: "Boss", size: 64, unknown: !runs.length, slain: won > 0 })}<b>${runs.length ? esc(d.boss) : "???"}</b><small>${esc(d.n)}</small>
       <span class="mc-f">${rchip("Boss")}<span>${won ? won + "× defeated" : runs.length ? "Encountered" : "Hidden"}</span></span></div>`; }).join("");
   const recent = D.evoEvents.slice(-6).reverse();
-  return `<div class="wrap" style="max-width:1100px"><h1>Hunting Grounds</h1><p class="sub">${known} of ${list.length} monsters discovered · ${fmt(D.defeats)} defeated in total. Monsters evolve while your streak holds and return to their base form when it breaks. Your victories stay recorded.</p>
-    <div class="best">${list.map(card).join("")}</div>
+  return `<div class="wrap" style="max-width:1100px"><h1>The Bestiary</h1><p class="sub">${esc(MY.cycle)} · ${known} of ${list.length} creatures met.</p>
+    <details class="myth card"><summary><span class="myth-k">The mythology of ${esc(MY.world)}</span><span class="myth-t">${esc(MY.tagline)}</span></summary>
+      <p>${esc(MY.creation)}</p><p>${esc(MY.balance)}</p><p>${esc(MY.nostos)}</p><p class="muted">${esc(MY.naming)}</p></details>
+    <div class="ord vice"><div class="ord-h"><b>The Hungering</b><span>Vices · ${vices.length} · discipline weakens them, from Ascendant to Sealed</span></div><div class="best">${vices.map(card).join("")}</div></div>
+    <div class="ord virtue"><div class="ord-h"><b>The Kindled</b><span>Virtues · ${virt.length} · consistency makes them rise, from Fledgling to Ancient</span></div><div class="best">${virt.map(card).join("")}</div></div>
     <div class="h2">Dungeon bosses</div><div class="best">${bossesSeen}</div>
-    ${recent.length ? `<div class="h2">Evolution log</div><div class="card">${recent.map(e => `<div class="tg"><span>${esc(e.name)}</span><small class="muted">${fdate(e.d)}</small></div>`).join("")}</div>` : ""}</div>`;
+    ${recent.length ? `<div class="h2">Chronicle</div><div class="card">${recent.map(e => `<div class="tg"><span>${esc(e.name)}</span><small class="muted">${isVice(e.i) ? "weakened" : "ascended"} · ${fdate(e.d)}</small></div>`).join("")}</div>` : ""}
+    <p class="bx-credit" style="margin:18px 0 0">Creature silhouettes from game-icons.net by Lorc, Delapouite, Caro Asercion, Cathelineau and Skoll, CC BY 3.0.</p></div>`;
 }
 /* A monster's strength, for display only: it grows with every miss or slip and weakens with every
    day you hold the line (last 14 days; weekly habits: sessions in the last 4 weeks against the target). */
@@ -550,46 +558,58 @@ function grip(i) {
 const gripName = g => (g.none ? "Unchallenged" : g.v >= 75 ? "Ascendant" : g.v >= 50 ? "Strong" : g.v >= 25 ? "Wounded" : g.v > 0 ? "Broken" : "Fading");
 const ORN = `<svg class="bx-orn" viewBox="0 0 240 14" aria-hidden="true"><path d="M0 7H96M144 7H240" stroke="currentColor" stroke-width=".8"/><path d="M120 1L128 7L120 13L112 7Z" fill="none" stroke="currentColor"/><circle cx="120" cy="7" r="1.6" fill="currentColor"/><path d="M100 7L106 4V10ZM140 7L134 4V10Z" fill="currentColor"/></svg>`;
 function monsterSheet(i) {
-  const m = mon(i), r = D.hab[i], L = W.M[i], evo = m.evo, u = r.t === "w" ? "weeks" : "days", q = r.t === "q";
-  const un = n => (r.t === "w" ? (n === 1 ? "week" : "weeks") : n === 1 ? "day" : "days"), g = grip(i), gn = gripName(g), nextEvo = evo.find(x => x > r.cur), slain = !q && r.done;
-  const custom = (S.mlore[i] || "").trim(), cname = (S.mname[i] || "").trim();
-  const ladder = m.names.map((n, k) => `<div class="ev ${m.peak >= k ? "on" : ""} ${m.stage === k ? "cur" : ""}">${ART.emblem({ form: m.form, hue: m.hue, eye: L.e, env: L.env, mod: L.mod, stage: k, rank: m.rank, size: 64, unknown: m.peak < k })}
-    <b>${m.peak >= k ? esc(n) : "???"}</b><small>${k ? evo[k - 1] + " " + u : "base form"}${m.evoDates[k - 1] ? " · " + fdate(m.evoDates[k - 1]) : ""}</small></div>`).join("");
+  const m = mon(i), r = D.hab[i], L = W.M[i], evo = m.evo, q = r.t === "q", v = L.kind === "vice", MY = window.MYTHOS;
+  const un = n => (r.t === "w" ? (n === 1 ? "week" : "weeks") : n === 1 ? "day" : "days"), g = grip(i), nextEvo = evo.find(x => x > r.cur), slain = !q && r.done;
+  /* vices: their strength falls as you win. virtues: their power is how consistently you keep the rite */
+  const pw = g.none ? 0 : 100 - g.v;
+  const meter = v ? { k: "Its strength", lab: gripName(g), pct: g.none ? 100 : Math.max(3, g.v), cls: "g-" + gripName(g).toLowerCase() }
+    : { k: "Its power", lab: g.none ? "Dormant" : pw >= 75 ? "Radiant" : pw >= 50 ? "Growing" : pw >= 25 ? "Stirring" : pw > 0 ? "Faint" : "Dormant", pct: Math.max(3, pw), cls: "p-" + (g.none ? "dormant" : pw >= 75 ? "radiant" : pw >= 50 ? "growing" : pw >= 25 ? "stirring" : "faint") };
+  const custom = (S.mlore[i] || "").trim(), cname = (S.mname[i] || "").trim(), twin = L.twin != null && W.M[L.twin] ? L.twin : null;
+  const ladder = m.names.map((n, k) => `<div class="ev ${m.peak >= k ? "on" : ""} ${m.stage === k ? "cur" : ""}">${ART.emblem({ form: m.form, sig: L.sig, kind: L.kind, slug: L.slug, hue: m.hue, eye: L.e, env: L.env, mod: L.mod, stage: k, rank: m.rank, size: 64, unknown: m.peak < k })}
+    <b>${m.peak >= k ? esc(n) : "???"}</b><small>${k ? evo[k - 1] + " " + (r.t === "w" ? "weeks" : "days") : v ? "full power" : "first form"}${m.evoDates[k - 1] ? " · " + fdate(m.evoDates[k - 1]) : ""}</small></div>`).join("");
   const last = (q ? r.clean : r.dates).slice(-10).reverse();
-  const cost = [["body", "Body"], ["mind", "Mind"], ["will", "Discipline"], ["future", "Future"]].map(([k, n]) => `<div class="bx-c"><dt>${n}</dt><dd>${esc(L.cost[k])}</dd></div>`).join("");
-  const sub = g.none ? "No battles recorded yet. Its full strength is waiting for you."
-    : g.weeks ? `${g.win} of ${g.win + g.loss} sessions in the last four weeks. Every session takes power from it.`
-    : `${g.win} of the last ${g.n} days won${g.loss ? `, ${g.loss} ${g.loss === 1 ? (q ? "slip" : "miss") : q ? "slips" : "misses"}` : ""}. Every ${q ? "slip" : "miss"} feeds it; every day of discipline weakens it.`;
-  return `<article class="bx" role="dialog" aria-modal="true" aria-label="${esc(m.stageName)}" style="--mh:${L.h};--me:${L.e == null ? L.h : L.e}">
+  const cost = v ? [["body", "Body"], ["mind", "Mind"], ["will", "Discipline"], ["future", "Future"]].map(([k, n]) => `<div class="bx-c"><dt>${n}</dt><dd>${esc(L.cost[k])}</dd></div>`).join("") : "";
+  const sub = g.none ? (v ? "No battles recorded yet. Its full strength is waiting for you." : "Not yet awakened. Keep the rite and it will stir.")
+    : g.weeks ? `${g.win} of ${g.win + g.loss} sessions in the last four weeks.`
+    : `${g.win} of the last ${g.n} days kept${g.loss ? `, ${g.loss} ${g.loss === 1 ? (q ? "slip" : "missed") : q ? "slips" : "missed"}` : ""}. ${v ? `Every ${q ? "slip" : "miss"} feeds it; every day of discipline weakens it.` : "Every kept day strengthens it; a missed day lets it dim."}`;
+  const sec = (h, body, cls) => `<section class="bx-s ${cls || ""}"><h3>${h}</h3>${body}</section>`, P = t => `<p>${esc(t)}</p>`;
+  const story = v
+    ? sec("The Legend", `<p class="bx-drop">${esc(L.look)}</p>${P(L.anatomy)}`) + sec("Its Meaning", P(L.sym) + (custom ? `<blockquote class="bx-own"><span>In your own words</span>${esc(custom)}</blockquote>` : ""))
+      + sec("Origin", P(L.origin)) + sec("Nature", P(L.nature) + `<p class="bx-mind"><b>Its hold on the mind.</b> ${esc(L.mind)}</p>`)
+      + sec("Its Temptation", P(L.lure) + `<p class="bx-mind"><b>Why it's hard to resist.</b> ${esc(L.hard)}</p>`)
+      + sec("What It Takes From You", `<dl class="bx-cost">${cost}</dl>`) + sec("If It Grows Stronger", P(L.grows) + `<p class="muted bx-sm">${esc(L.rise)}</p>`)
+      + sec("Why It Must Fall", `<p class="bx-why">${esc(L.why)}</p>`) + (L.rite ? sec("Counter-Spell", P(L.rite), "bx-rite") : "") + sec("When It Is Sealed", P(L.fall), "bx-win")
+    : sec("The Legend", `<p class="bx-drop">${esc(L.look)}</p>${P(L.anatomy)}`) + sec("Its Meaning", P(L.sym) + (custom ? `<blockquote class="bx-own"><span>In your own words</span>${esc(custom)}</blockquote>` : ""))
+      + sec("Origin", P(L.origin)) + sec("Nature", P(L.nature) + `<p class="bx-mind"><b>Its bond with the mind.</b> ${esc(L.mind)}</p>`)
+      + sec("The Gift", `<p class="bx-gift">${esc(L.gift)}</p>${P(L.why)}`) + sec("Each Day You Keep the Rite", P(L.daily) + `<p class="muted bx-sm">${esc(L.grows)} ${esc(L.rise)}</p>`)
+      + sec("If Neglected", P(L.fall), "bx-shadow") + sec("The Transformation", `<p>${esc(L.becomes)}</p>`, "bx-win");
+  return `<article class="bx ${L.kind}" role="dialog" aria-modal="true" aria-label="${esc(m.stageName)}" style="--mh:${L.h};--me:${L.e == null ? L.h : L.e}">
     <button class="bx-x" onclick="A.closeSheet()" aria-label="Close the bestiary">✕</button><div class="bx-scroll">
-    <header class="bx-hero"><div class="bx-art">${ART.emblem({ form: m.form, hue: m.hue, eye: L.e, env: L.env, mod: L.mod, stage: m.stage, rank: m.rank, size: 520, hero: 1 })}${slain ? `<div class="bx-stamp">Defeated today</div>` : ""}</div>
-      <div class="bx-plate"><div class="bx-kick">Bestiary of Varenthal · No. ${String(i + 1).padStart(2, "0")} · ${m.rank}-Rank</div>
+    <header class="bx-hero"><div class="bx-art">${emb(i, 520, { hero: 1 })}${slain ? `<div class="bx-stamp">${v ? "Defeated today" : "Kept today"}</div>` : ""}</div>
+      <div class="bx-plate"><div class="bx-kick">${v ? "The Hungering" : "The Kindled"} · ${esc(L.cls.split(" · ").pop())} · ${m.rank}-Rank</div>
         <h1 class="bx-name">${esc(m.stageName)}</h1>
-        <div class="bx-title">${esc(cname ? "Your name for this foe" : L.t)}${m.stage ? ` · ${["", "Evolved", "Lord", "Ancient"][m.stage]} form` : ""}</div>
-        <div class="bx-vice"><span>Embodies</span><b>${esc(L.vice)}</b></div>
-        <div class="bx-habit">Defeated by <button onclick="A.openH(${i})">${esc(H[i].n)} ›</button> ${chips(i)}</div></div></header>
+        <div class="bx-title">${esc(cname ? "Your name for this " + (v ? "foe" : "ally") : L.t)} · ${v ? ["Ascendant", "Wounded", "Bound", "Sealed"][m.stage] : ["Fledgling", "Awakened", "Exalted", "Ancient"][m.stage]}</div>
+        <div class="bx-vice"><span>${v ? "Embodies" : "Grants"}</span><b>${esc(L.embodies)}</b></div>
+        <div class="bx-habit">${v ? "Defeated by" : "Strengthened by"} <button onclick="A.openH(${i})">${esc(H[i].n)} ›</button> ${chips(i)}</div></div></header>
 
-    <section class="bx-power"><div class="bx-ph"><span>Its strength</span><b class="g-${gn.toLowerCase()}">${gn}${g.none ? "" : " · " + g.v + "%"}</b></div>
-      <div class="bx-meter"><i style="width:${g.none ? 100 : Math.max(3, g.v)}%"></i></div><p>${sub}</p>
-      <div class="bx-stats"><div><b>${r.cur}</b><span>current ${un(r.cur)}</span></div><div><b>${r.best}</b><span>best ${un(r.best)}</span></div><div><b>${fmt(m.defeats)}</b><span>${q ? (m.defeats === 1 ? "clean day" : "clean days") : m.defeats === 1 ? "defeat" : "defeats"}</span></div>
-        <div><b>${nextEvo ? nextEvo - r.cur : "✦"}</b><span>${nextEvo ? un(nextEvo - r.cur) + " to its next form" : "ancient form reached"}</span></div></div>
-      <p class="bx-today">${slain ? `Today: <b>defeated</b>. +${r.xp} XP` : q ? `Each clean day holds it back. +${r.xp} XP per day` : `Defeat it today: +${r.xp} XP`}${m.defeats ? "" : " · Not yet defeated"}</p></section>
-
+    <section class="bx-power"><div class="bx-ph"><span>${meter.k}</span><b class="${meter.cls}">${meter.lab}${g.none ? "" : " · " + (v ? g.v : pw) + "%"}</b></div>
+      <div class="bx-meter"><i style="width:${meter.pct}%"></i></div><p>${sub}</p>
+      <div class="bx-stats"><div><b>${r.cur}</b><span>current ${un(r.cur)}</span></div><div><b>${r.best}</b><span>best ${un(r.best)}</span></div><div><b>${fmt(m.defeats)}</b><span>${v ? (q ? "clean days" : "defeats") : "days kept"}</span></div>
+        <div><b>${nextEvo ? nextEvo - r.cur : "✦"}</b><span>${nextEvo ? un(nextEvo - r.cur) + (v ? " until it weakens" : " to its next form") : v ? "sealed" : "ancient form"}</span></div></div>
+      <p class="bx-today">${slain ? `Today: <b>${v ? "defeated" : "kept"}</b>. +${r.xp} XP` : q ? `Each clean day holds it back. +${r.xp} XP per day` : `${v ? "Defeat it" : "Keep the rite"} today: +${r.xp} XP`}</p></section>
     ${ORN}
-    <section class="bx-s"><h3>The Legend</h3><p class="bx-drop">${esc(L.look)}</p><p>${esc(L.sym)}</p>${custom ? `<blockquote class="bx-own"><span>In your own words</span>${esc(custom)}</blockquote>` : ""}</section>
-    <section class="bx-s"><h3>Its Temptation</h3><p>${esc(L.lure)}</p></section>
-    <section class="bx-s"><h3>What It Takes From You</h3><dl class="bx-cost">${cost}</dl></section>
-    <section class="bx-s"><h3>Why It Must Fall</h3><p class="bx-why">${esc(L.why)}</p></section>
-    ${L.rite ? `<section class="bx-s bx-rite"><h3>Counter-Spell</h3><p>${esc(L.rite)}</p></section>` : ""}
-    <section class="bx-s bx-win"><h3>Victory</h3><p>${esc(L.win)}</p></section>
+    ${story}
+    ${twin != null ? `<section class="bx-s bx-twin"><h3>Its Twin</h3><button class="bx-twinb" onclick="A.openM(${twin})">${emb(twin, 56)}<span><b>${esc(mon(twin).stageName)}</b><small>${esc(W.M[twin].t)} · ${esc(H[twin].n)}</small></span></button><p class="muted bx-sm">${v ? "Born from the same need. Every day you starve this vice, the need it feeds on returns to its Kindled twin." : "Born from the same need as one of the Hungering. Cultivating this virtue gives that need a better shore."}</p></section>` : ""}
     ${ORN}
-    <section class="bx-s"><h3>Its Forms</h3><div class="evl bx-evl">${ladder}</div>
-      <p class="bx-note">The longer your streak, the stronger the form you face and defeat. Each evolution drops a Rift Core; the ancient form drops an Ancient Core and the title “Slayer of ${esc(m.names[3])}”. A broken streak sends it back to its base form, but every victory stays in your history.</p></section>
-    ${last.length ? `<section class="bx-s"><h3>Recent Victories</h3><div class="bx-log">${last.map(d => `<div><span>${fdate(d, { weekday: "short", day: "numeric", month: "short" })}</span><small>${synced(i, d) ? "synced" : q ? "clean day" : "manual"}</small></div>`).join("")}</div></section>` : ""}
-    <details class="bx-cust"><summary>Customise this monster</summary><div class="card"><label class="lb" style="margin-top:0">Monster name</label><input class="in" style="width:100%" maxlength="40" value="${esc(S.mname[i] || "")}" placeholder="${esc(L.n)}" onchange="A.mname(${i},this.value)">
-      <label class="lb">Your own words about it (shown under the legend)</label><textarea class="in" rows="3" style="width:100%" maxlength="240" placeholder="${esc(L.lore)}" onchange="A.mlore(${i},this.value)">${esc(S.mlore[i] || "")}</textarea>
-      <label class="lb">Rank (sets the XP per defeat)</label><div class="seg sm" style="margin:4px 0 0">${Object.keys(W.RANK).map(k => `<button class="${m.rank === k ? "on" : ""}" onclick="A.setRank(${i},'${k}')">${k} ${W.RANK[k]}</button>`).join("")}</div>
+    <section class="bx-s"><h3>${v ? "Its Decline" : "Its Ascension"}</h3><div class="evl bx-evl">${ladder}</div>
+      <p class="bx-stage"><b>Now · ${esc(m.names[m.stage])}.</b> ${esc(L.stages[m.stage])}</p>${m.stage < 3 ? `<p class="bx-stage nx"><b>Next · ${m.peak > m.stage ? esc(m.names[m.stage + 1]) : "???"}.</b> ${esc(L.stages[m.stage + 1])}</p>` : ""}
+      <p class="bx-note">${v ? "As your streak grows, it weakens: wounded at" : "As your streak grows, it ascends: awakened at"} ${evo[0]}, ${v ? "bound" : "exalted"} at ${evo[1]} and ${v ? "sealed" : "ancient"} at ${evo[2]} ${r.t === "w" ? "weeks" : "days"}. Each stage drops a Rift Core; the last drops an Ancient Core and the title “${v ? "Sealer of " : "Bonded to "}${esc(m.name)}”. ${v ? "A broken streak lets it regain its full strength" : "A broken streak returns it to its first form"}, but every victory stays in your history.</p></section>
+    ${last.length ? `<section class="bx-s"><h3>Recent Days</h3><div class="bx-log">${last.map(d => `<div><span>${fdate(d, { weekday: "short", day: "numeric", month: "short" })}</span><small>${synced(i, d) ? "synced" : q ? "clean day" : "manual"}</small></div>`).join("")}</div></section>` : ""}
+    <details class="bx-cust"><summary>Customise this creature</summary><div class="card"><label class="lb" style="margin-top:0">Name</label><input class="in" style="width:100%" maxlength="40" value="${esc(S.mname[i] || "")}" placeholder="${esc(L.n)}" onchange="A.mname(${i},this.value)">
+      <label class="lb">Your own words about it (shown under its meaning)</label><textarea class="in" rows="3" style="width:100%" maxlength="240" placeholder="${esc(L.lore)}" onchange="A.mlore(${i},this.value)">${esc(S.mlore[i] || "")}</textarea>
+      <label class="lb">Rank (sets the XP per day)</label><div class="seg sm" style="margin:4px 0 0">${Object.keys(W.RANK).map(k => `<button class="${m.rank === k ? "on" : ""}" onclick="A.setRank(${i},'${k}')">${k} ${W.RANK[k]}</button>`).join("")}</div>
       <div class="row" style="margin-top:12px"><button class="btn ghost sm" onclick="A.openH(${i})">Quest history</button><button class="btn ghost sm" onclick="A.mreset(${i})">Reset to default</button></div></div></details>
+    ${L.sig != null && window.SIGILS && SIGILS[L.sig] && !(window.CREATURE_ART && CREATURE_ART[L.slug]) ? `<p class="bx-credit">Silhouette: ${esc(SIGILS[L.sig].by)}, game-icons.net, CC BY 3.0</p>` : ""}
     <button class="btn ghost bx-close" onclick="A.closeSheet()">Close the bestiary</button></div></article>`;
 }
 

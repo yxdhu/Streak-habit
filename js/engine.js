@@ -379,7 +379,7 @@ function derive(S, td, X) {
       if (i === FIT && sd.has(d)) tag = "synced from Training";
       if (i === STEP && stepDays[d]) tag = "synced from " + stepDays[d];
       if (calDays[i] && calDays[i][d]) tag = "synced from Training";
-      push(d, x, A, "habit", "h" + i + ":" + d, r.t === "q" ? `${mon} held back · ${h.n}` : `${mon} defeated · ${h.n}`, i, tag);
+      push(d, x, A, "habit", "h" + i + ":" + d, r.t === "q" ? `${mon} held back · ${h.n}` : W.M[i].kind === "vice" ? `${mon} defeated · ${h.n}` : `${mon} strengthened · ${h.n}`, i, tag);
     });
     r.ms.forEach(m => push(m.d, MS_XP[m.k], A, "streak", "ms" + i + ":" + m.m,
       `${h.n}: ${m.m}-${r.t === "w" ? "week" : "day"} streak`, i));
@@ -602,7 +602,9 @@ function derive(S, td, X) {
   });
   evoEvents.sort((a, b) => (a.d < b.d ? -1 : 1));
   const titles = ach.filter(a => a.date).map(a => ({ t: a.t, d: a.date, from: a.n }))
-    .concat(evoEvents.filter(e => e.k === 3).map(e => ({ t: "Slayer of " + e.name, d: e.d, from: "Ancient form of " + monsters[e.i].name })));
+    .concat(evoEvents.filter(e => e.k === 3).map(e => W.M[e.i].kind === "vice"
+      ? { t: "Sealer of " + monsters[e.i].name, d: e.d, from: monsters[e.i].name + " sealed" }
+      : { t: "Bonded to " + monsters[e.i].name, d: e.d, from: "Ancient form of " + monsters[e.i].name }));
 
   /* materials, potions and gear */
   const earned = {}; ATTR_KEYS.forEach(k => (earned[k] = 0)); earned.core = 0; earned.ancient = 0; earned.sigil = 0;
