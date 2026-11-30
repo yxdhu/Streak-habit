@@ -5,6 +5,7 @@
 window.CREATURE_ART_EXT = "webp";
 window.CREATURE_ART = {
   ambrotos: [0, 1, 2, 3],
+  arktor: [0, 1, 2, 3],
   chaitarion: [0, 1, 2, 3],
   charyx: [0, 1, 2, 3],
   chelonar: [0, 1, 2, 3],
@@ -24,6 +25,7 @@ window.CREATURE_ART = {
   leukeros: [0, 1, 2, 3],
   lotophagon: [0, 1, 2, 3],
   mastodor: [0, 1, 2, 3],
+  melissara: [0, 1],
   mnemorax: [0, 1, 2, 3],
   nyktiel: [0, 1, 2, 3],
   odontis: [0, 1, 2, 3],
