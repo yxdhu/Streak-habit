@@ -5,5 +5,6 @@
 window.CREATURE_ART_EXT = "webp";
 window.CREATURE_ART = {
   kapnomora: [0, 1, 2, 3],
-  lotophagon: [0, 1],
+  kenos: [0, 1, 2, 3],
+  lotophagon: [0, 1, 2, 3],
 };
