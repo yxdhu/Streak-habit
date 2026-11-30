@@ -6,6 +6,7 @@ window.CREATURE_ART_EXT = "webp";
 window.CREATURE_ART = {
   aigilos: [0, 1, 2, 3],
   ambrotos: [0, 1, 2, 3],
+  anadyon: [0],
   arktor: [0, 1, 2, 3],
   chaitarion: [0, 1, 2, 3],
   charyx: [0, 1, 2, 3],
@@ -14,6 +15,7 @@ window.CREATURE_ART = {
   eidyllis: [0, 1, 2, 3],
   ekdysis: [0, 1, 2, 3],
   gastrimargos: [0, 1, 2, 3],
+  girtablu: [0, 1, 2, 3],
   glaukaster: [0, 1, 2, 3],
   helioktys: [0, 1, 2, 3],
   hierax: [0, 1, 2, 3],
