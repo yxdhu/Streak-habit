@@ -551,7 +551,7 @@ function viewHunt() {
       return `<p class="art-note">${n ? `${n} of ${list.length * 4} paintings added.` : "These are sketches."} Open a creature and tap <b>Artwork</b> to make ${n ? "the rest" : "its painting"}.</p>`; })()}
     <details class="myth card"><summary><span class="myth-k">The mythology of ${esc(MY.world)}</span><span class="myth-t">${esc(MY.tagline)}</span></summary>
       <p>${esc(MY.creation)}</p><p>${esc(MY.balance)}</p><p>${esc(MY.nostos)}</p><p class="muted">${esc(MY.naming)}</p></details>
-    <div class="ord vice"><div class="ord-h"><b>The Hungering</b><span>Vices · ${vices.length} · discipline weakens them, from Ascendant to Sealed</span></div><div class="best">${vices.map(card).join("")}</div></div>
+    <div class="ord vice"><div class="ord-h"><b>The Hungering</b><span>Vices · ${vices.length} · they grow stronger as your streak runs, until the Final Boss is slain</span></div><div class="best">${vices.map(card).join("")}</div></div>
     <div class="ord virtue"><div class="ord-h"><b>The Kindled</b><span>Virtues · ${virt.length} · consistency makes them rise, from Fledgling to Ancient</span></div><div class="best">${virt.map(card).join("")}</div></div>
     <div class="h2">Dungeon bosses</div><div class="best">${bossesSeen}</div>
     ${recent.length ? `<div class="h2">Chronicle</div><div class="card">${recent.map(e => `<div class="tg"><span>${esc(e.name)}</span><small class="muted">${isVice(e.i) ? "weakened" : "ascended"} · ${fdate(e.d)}</small></div>`).join("")}</div>` : ""}
@@ -592,7 +592,7 @@ function studio(i) {
   return `<details class="bx-studio" ${U.studio === i ? "open" : ""} ontoggle="A.studio(${i},this.open)"><summary>Artwork · ${done} of 4 stages painted</summary>
     <div class="st-help"><p><b>1.</b> Tap <b>Copy prompt</b> for stage 0 and paste it into a free image generator such as Gemini or ChatGPT.</p>
     <p><b>2.</b> Save the image to Photos, then tap <b>Add painting</b>.</p>
-    <p><b>3.</b> For stages 1 to 3, attach your previous stage's painting in the generator and use <b>Evolve prompt</b>, so it stays the same creature as it ${L.kind === "vice" ? "weakens" : "grows"}.</p>
+    <p><b>3.</b> For stages 1 to 3, attach your previous stage's painting in the generator and use <b>Evolve prompt</b>, so it stays the same creature as it grows stronger.</p>
     <p class="muted">Paintings are cropped to a square and kept on this device, apart from your habit history.</p></div>
     ${[0, 1, 2, 3].map(row).join("")}</details>`;
 }
@@ -627,7 +627,7 @@ function monsterSheet(i) {
     <header class="bx-hero"><div class="bx-art ${pa ? "painted" : "sketch"}">${emb(i, 520, { hero: 1 })}${slain ? `<div class="bx-stamp">${v ? "Defeated today" : "Kept today"}</div>` : ""}${pa ? (pa.exact ? "" : `<div class="bx-tag">Painting of an earlier stage</div>`) : `<button class="bx-tag" onclick="A.studio(${i},1);document.querySelector('.bx-studio').open=true;document.querySelector('.bx-studio').scrollIntoView({behavior:'smooth'})">Sketch · add the painting ›</button>`}</div>
       <div class="bx-plate"><div class="bx-kick">${v ? "The Hungering" : "The Kindled"} · ${esc(L.cls.split(" · ").pop())} · ${m.rank}-Rank</div>
         <h1 class="bx-name">${esc(m.stageName)}</h1>
-        <div class="bx-title">${esc(cname ? "Your name for this " + (v ? "foe" : "ally") : L.t)} · ${v ? ["Ascendant", "Wounded", "Bound", "Sealed"][m.stage] : ["Fledgling", "Awakened", "Exalted", "Ancient"][m.stage]}</div>
+        <div class="bx-title">${esc(cname ? "Your name for this " + (v ? "foe" : "ally") : L.t)} · ${v ? ["Stirring", "Risen", "Armoured", "Final Boss"][m.stage] : ["Fledgling", "Awakened", "Exalted", "Ancient"][m.stage]}</div>
         <div class="bx-vice"><span>${v ? "Embodies" : "Grants"}</span><b>${esc(L.embodies)}</b></div>
         <div class="bx-habit">${v ? "Defeated by" : "Strengthened by"} <button onclick="A.openH(${i})">${esc(H[i].n)} ›</button> ${chips(i)}</div></div></header>
 
@@ -642,7 +642,7 @@ function monsterSheet(i) {
     ${ORN}
     <section class="bx-s"><h3>${v ? "Its Decline" : "Its Ascension"}</h3><div class="evl bx-evl">${ladder}</div>
       <p class="bx-stage"><b>Now · ${esc(m.names[m.stage])}.</b> ${esc(L.stages[m.stage])}</p>${m.stage < 3 ? `<p class="bx-stage nx"><b>Next · ${m.peak > m.stage ? esc(m.names[m.stage + 1]) : "???"}.</b> ${esc(L.stages[m.stage + 1])}</p>` : ""}
-      <p class="bx-note">${v ? "As your streak grows, it weakens: wounded at" : "As your streak grows, it ascends: awakened at"} ${evo[0]}, ${v ? "bound" : "exalted"} at ${evo[1]} and ${v ? "sealed" : "ancient"} at ${evo[2]} ${r.t === "w" ? "weeks" : "days"}. Each stage drops a Rift Core; the last drops an Ancient Core and the title “${v ? "Sealer of " : "Bonded to "}${esc(m.name)}”. ${v ? "A broken streak lets it regain its full strength" : "A broken streak returns it to its first form"}, but every victory stays in your history.</p></section>
+      <p class="bx-note">${v ? "As your streak grows, it grows stronger: risen at" : "As your streak grows, it ascends: awakened at"} ${evo[0]}, ${v ? "armoured" : "exalted"} at ${evo[1]} and ${v ? "final boss" : "ancient"} at ${evo[2]} ${r.t === "w" ? "weeks" : "days"}. Each stage drops a Rift Core; the last drops an Ancient Core and the title “${v ? "Sealer of " : "Bonded to "}${esc(m.name)}”. ${v ? "A broken streak shrinks it back toward its first form" : "A broken streak returns it to its first form"}, but every victory stays in your history.</p></section>
     ${last.length ? `<section class="bx-s"><h3>Recent Days</h3><div class="bx-log">${last.map(d => `<div><span>${fdate(d, { weekday: "short", day: "numeric", month: "short" })}</span><small>${synced(i, d) ? "synced" : q ? "clean day" : "manual"}</small></div>`).join("")}</div></section>` : ""}
     ${studio(i)}
     <details class="bx-cust"><summary>Customise this creature</summary><div class="card"><label class="lb" style="margin-top:0">Name</label><input class="in" style="width:100%" maxlength="40" value="${esc(S.mname[i] || "")}" placeholder="${esc(L.n)}" onchange="A.mname(${i},this.value)">

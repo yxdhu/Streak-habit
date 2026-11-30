@@ -12,7 +12,7 @@
     frame: "Square 1:1 image. The entire creature is visible from head to tail, centred, filling about two-thirds of the frame, with space above and below it.",
     avoid: "No text, letters, logos, frames or borders. Not a cartoon, icon, vector, flat silhouette or glowing outline drawing. No people. Not a dragon."
   };
-  const LABEL = { vice: ["Full power", "Wounded", "Bound", "Sealed"], virtue: ["Fledgling", "Awakened", "Exalted", "Ancient"] };
+  const LABEL = { vice: ["Stirring", "Risen", "Armoured", "Final Boss"], virtue: ["Fledgling", "Awakened", "Exalted", "Ancient"] };
 
   const C = {
     /* ---------------- THE HUNGERING: vices ---------------- */
@@ -21,10 +21,10 @@
       setting: "jagged black reef rocks in a sea of grey ash under a smoky night sky, ash falling like snow",
       palette: "charcoal black, ash grey, ember orange",
       st: [
-        "Rearing up on the reef with its neck stretched toward the viewer, jaws wide, exhaling a torrent of smoke and embers. Every crack in its armour blazes orange. Low camera looking up, ash storm swirling around it.",
-        "Crouched and defensive. One obsidian plate has shattered off its flank, exposing brittle grey bone; a foreleg drags; the smoke-sails are torn to rags and half its cracks have gone dark. The embers in its eye sockets are dimming. Eye-level camera, ash slowly settling.",
-        "Pinned flat across the reef by heavy black iron chains staked deep into the rock. Its body is thinner and greyer, ribs heaving, only a dull red glow left in its throat, a thin trickle of smoke. High camera looking down on it.",
-        "Curled and motionless, its whole body turned to cold grey ash-stone like a fossil half sunk into the reef. Mouth closed, no smoke, no glow at all. Clean pale dawn light and clear air for the first time. Wide, calm camera."
+        "A young ash-siren on the black reef, thin and smoking, with a few small embers in her throat and hairline cracks in her armour. Low camera, light ash falling.",
+        "Grown and plated: charred obsidian armour over her chest and shoulders, cracks glowing orange, smoke-sails lengthening. Eye-level camera.",
+        "Hardened and gilded in black iron war-plates, wings of smoke spread, embers blazing in every crack, longer claws. Low camera.",
+        "The final boss: colossal in cracked obsidian war-armour, wings of storm-smoke, a furnace roaring in her throat, ash storm swirling. Low heroic camera."
       ]
     },
     lotophagon: {
@@ -32,10 +32,10 @@
       setting: "a misty black lake covered in glowing lotus flowers at night, drifting motes of pollen light",
       palette: "deep violet, black water, sickly pink-white glow",
       st: [
-        "Towering over the lake with its limbs splayed wide, every eye open and glowing, feeding tendrils fanned out over hundreds of shining blossoms, pollen light swirling. Low, wide camera.",
-        "Swaying unsteadily. Half its eyes are closed and clouded, two limbs are broken and folded, its tendrils hang limp and the blossoms around it are dark and wilting. Eye-level camera.",
-        "Crouched on the shore, its limbs bound by thick growths of white salt crystal climbing up from the drying ground. The lotus around it has gone grey; only a few eyes are faintly lit. High camera.",
-        "A withered, collapsed husk of grey petal-skin and dry folded limbs lying on a cracked, dry lake bed. Every eye is closed, there is no glow. Plain dawn light. Wide, quiet camera."
+        "A young phantom rising from a single dark lotus on a still lake, a few eyes opening, thin tendrils. Eye-level camera.",
+        "Grown: thorned tendrils, more eyes lit, petal-plates forming over its body, blossoms gathering around it. Eye-level camera.",
+        "Armoured in layered lotus-plate, many eyes blazing, tendrils feeding on dozens of blossoms. Low camera.",
+        "The final boss: towering over the lake in great petal-armour, every eye lit, tendrils feeding on a thousand blossoms. Low heroic camera."
       ]
     },
     kenos: {
@@ -43,10 +43,10 @@
       setting: "a dark sea strait at night spiralling into a whirlpool, faint bioluminescent particles",
       palette: "black-teal water, bone-white teeth, deep red throat",
       st: [
-        "Erupting upward out of the whirlpool with the full circular maw open toward the viewer, rows of teeth visible deep inside the throat, feelers lashing, spray everywhere. Camera low at the water surface looking into the maw.",
-        "Lower in the water and twisting. Several rows of teeth are cracked or missing, a feeler is torn off, ragged wounds cross its hide, and the whirlpool is slowing. Side camera.",
-        "Half submerged, its maw forced half closed by heavy black chains stretched across the strait between two rock pillars; its body strains against them. The water is almost still. High camera.",
-        "Shrunken and coiled on the sea floor, the great maw grown shut with wrinkled scar tissue, feelers limp, motionless. Dim blue light from far above. Underwater side camera."
+        "A young whirlpool-beast with one ring of teeth and a few feelers, a small whirlpool. Side camera.",
+        "Grown: several rings of teeth, longer feelers, a deepening whirlpool. Side camera.",
+        "Armoured in black plates, teeth like iron, feelers lashing across the strait. Low side camera.",
+        "The final boss: erupting from a vast whirlpool, armoured maw wide open, feelers lashing. Low heroic camera."
       ]
     },
     chrysomas: {
@@ -54,10 +54,10 @@
       setting: "shallow tide pools on a rocky shore at dusk",
       palette: "liquid gold, raw crimson, dark slate",
       st: [
-        "All seven necks raised and fanned out like a crown, baits glittering toward the viewer, body pulsing and glowing. Low sun blazing behind it. Low camera.",
-        "Three necks burned down to blackened stumps, gold plating flaking away to raw flesh, the remaining heads drooping, baits dropped into the water. Overcast light. Eye-level camera.",
-        "Its golden skin turning to dull grey lead from the feeding tubes upward, coils weighed down into the mud, only two heads still twitching. Cold grey light. High camera.",
-        "A sunken leaden husk on the sea floor, its necks folded and fused together, the baits rusted and scattered, no shine at all. Still blue-green underwater light. Side camera."
+        "A young gold-scaled serpent with a single head holding one glittering bait, coiled on a few coins. Eye-level camera.",
+        "Grown: three heads, each holding a bait, scales thickening, more treasure. Eye-level camera.",
+        "Golden armour plates along five necks, coils heavy with treasure. Low camera.",
+        "The final boss: seven armoured, glittering heads, each holding a bait, coiled on a mountain of gold. Low heroic camera."
       ]
     },
     charyx: {
@@ -65,10 +65,10 @@
       setting: "a sea cave heaped with treasure, wet rocks, cold light glinting off coins",
       palette: "verdigris bronze, tarnished gold, pale flesh",
       st: [
-        "Rearing over the viewer with both claws raised and open, mandibles spread, every stalked eye fixed forward, its hoard piled impossibly high. Low camera.",
-        "Its hoard cracking and avalanching off its back; one claw broken at the joint, chitin chipped and scraped; it scrambles to hold the pile together. Side camera.",
-        "Pinned on its side under its own collapsed hoard, legs twisted, claws trapped beneath heavy chests, eyes dull. High camera looking down.",
-        "A small, soft, pale crab with no hoard crawling away into clear shallow water, leaving the empty fused treasure mound behind like a dead shell. Gentle morning light. Low, wide camera."
+        "A young crab dragging its first small hoard of boxes on its back. Side camera.",
+        "Grown: a hardened shell built from stacked boxes, claws thickening, a larger hoard. Side camera.",
+        "Armoured in vault-plates, its hoard piled high on its back, claws raised. Low side camera.",
+        "The final boss: rearing over a mountain of hoard, both claws open, every eye on the viewer. Low heroic camera."
       ]
     },
     gastrimargos: {
@@ -76,10 +76,10 @@
       setting: "a witch's feasting hall on a lonely island, a long table heaped with food, candlelight and smoke",
       palette: "dark brown, tarnished gold, candle orange",
       st: [
-        "Standing over the endless table, head lowered to charge, tusks forward, steam from its nostrils, food spilling to the floor. Low camera.",
-        "Gaunt-sided, one tusk snapped off, fresh scars across its snout, the golden collar cracked, the table half empty. It hesitates. Eye-level camera.",
-        "Chained by its collar to a massive table leg, straining toward food just out of reach, ribs showing, bristles thinning. High camera.",
-        "Its collar broken on the floor, the beast shrunk to a small, ordinary grey boar lying still beside a bare table. Cool morning light through a window. Wide camera."
+        "A young boar at a small table, a thin gold collar, hungry eyes. Eye-level camera.",
+        "Grown: heavy, thick-hided, a gold collar, a longer table piled with food. Eye-level camera.",
+        "Armoured in gilded plates, tusks lengthening, an endless feast around it. Low camera.",
+        "The final boss: a hulking armoured boar gorging at an endless table, tusks like swords. Low heroic camera."
       ]
     },
 

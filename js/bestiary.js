@@ -9,7 +9,7 @@
    rise (what happens as it gains power) · fall (vice: when you defeat it · virtue: if you neglect it)
    Vices: lure (how it tempts) · hard (why it is hard to resist) · cost{body,mind,will,future} (what it takes) · grows (if it grows stronger) · why (why it must fall) · rite (counter-spell)
    Virtues: gift (the quality) · why (why cultivate it) · daily (what consistency does) · grows (how discipline strengthens it) · becomes (the transformation)
-   ev four form names · stages four visual descriptions (vices weaken, virtues ascend) · twin index of its opposite
+   ev four form names · stages four visual descriptions (vices grow stronger to a final boss, virtues ascend) · twin index of its opposite
    sd Stable Diffusion 1.5 / DreamShaper 8 prompts: p positive, n negative, s per-stage additions */
 (function (G) {
 "use strict";
@@ -20,7 +20,7 @@ const MYTHOS = {
   creation: "Before the first dawn there was only the Wine-Dark, a sea made of wanting. From it rose every need a mortal can feel: for rest, for comfort, for warmth, for more. Needs are not evil. They are the tides that move a life. But a tide needs a shore. The needs that found one, a ritual or a daily return, grew into the Kindled, great beings of light who carry a person home. The needs that found no shore circled forever, feeding and never full, and became the Hungering.",
   balance: "Every Hungering has a Kindled twin, born from the same need. The calm the Ash Siren sells is the calm the Wayfarer Stag gives freely; the comfort the Swine devours is the comfort the Dawn Salmon brings. A Vice is a need that forgot its purpose. A Virtue is the same need remembered. That's why no Vice is simply killed: it is sealed, and the need beneath it returns to its twin.",
   nostos: "Nostos is the old word for homecoming. In Varenthal it means the person you are sailing back to: the one you were always meant to become. Each day of discipline is a league of sea crossed.",
-  naming: "The Hungering carry hard, hungry names from the old tongues (-os, -ax, -mora) and titles that describe what they take. The Kindled carry names of light and craft and titles that describe what they give. Forms follow the bond: Kindled rise from Fledgling to Ancient; the Hungering fall from Ascendant to Sealed.",
+  naming: "The Hungering carry hard, hungry names from the old tongues (-os, -ax, -mora) and titles that describe what they take. The Kindled carry names of light and craft and titles that describe what they give. Forms follow the bond: Kindled rise from Fledgling to Ancient; the Hungering grow from Stirring to Final Boss as the streak runs, and are slain at the end.",
   orders: {
     vice: [["Sirens of the Reef", "voices that sell relief"], ["Phantoms of the Lotus Shore", "pleasures that erase purpose"], ["Maws of the Strait", "hungers that can't be filled"], ["Hydrae of the Gilded Deep", "lures that multiply"], ["Hoarders", "parasites of possession"], ["Swine of the Witch's Isle", "appetites that unmake"]],
     virtue: [["Celestials", "sky-beings of mind and sleep"], ["Wardens of Flesh", "beasts of strength and building"], ["Tidebound", "creatures of the deep and the river"], ["Hearth-Keepers", "guardians of small daily rites"], ["Wayfarers", "travellers of long roads"], ["Mirror-Seers", "keepers of truth and self-image"]]
@@ -68,8 +68,8 @@ const B = [
     why: "You've already decided you're not a smoker. Odysseus didn't fight the song: he tied himself to the mast and kept sailing. Every smoke-free day is another knot in that rope.",
     fall: "Sealed, she becomes a statue of cold ash on a silent reef. The calm she stole returns to the Wayfarer Stag, and your breath reaches the bottom of your lungs again.",
     rite: "When the song starts, move: record a TT Smo, walk five minutes, drink cold water. A craving peaks and fades within minutes if you don't feed it.",
-    ev: ["Kapnomora", "Kapnomora, Hoarse-Voiced", "Kapnomora, Chained to the Reef", "Kapnomora, Sealed in Ash"],
-    stages: ["Full power: rearing on the reef, every crack blazing, breathing a storm of smoke and embers", "Wounded: armour shattered off her flank, a dragging leg, smoke-sails in rags, embers dimming", "Bound: staked to the reef with iron chains, thin and grey, only a dull red glow in her throat", "Sealed: curled into cold grey ash-stone like a fossil, no smoke, no glow"],
+    ev: ["Kapnomora, Ember-Spawn", "Kapnomora, Hoarse-Voiced", "Kapnomora, Obsidian-Plated", "Kapnomora, Queen of Ash"],
+    stages: ["A young ash-siren on the reef, thin and smoking, first embers in her throat", "Grown and armoured: charred obsidian plates over her chest, cracks beginning to glow", "Hardened and gilded in black iron, smoke-sails spreading, embers blazing in every crack", "Final boss: colossal in cracked obsidian war-armour, wings of storm-smoke, a furnace roaring in her throat"],
     sd: { p: "gaunt monstrous siren made of soot and ash, emaciated bird-like limbs, wings of swirling grey smoke, ribcage glowing like burning cigarette embers, ash falling from her open mouth, perched on jagged black reef rocks, stormy night sea of ash",
       n: "nude, nsfw, breasts, cleavage, beautiful woman, pretty face, angel, dragon", s: ["smoke wings fully spread, embers blazing orange, ash storm", "torn smoke wing, cracked throat, embers dimming", "heavy iron chains binding her to the reef, faint red glow", "petrified grey ash statue, crumbling wings, cold and lifeless"] } },
 
@@ -317,8 +317,8 @@ const B = [
     why: "The crew had to be dragged back to the ships in chains. You get to walk back on your own, one clean day at a time.",
     fall: "Sealed, the lotus withers and the phantom thins to a wisp. Your attention returns to the Star-Owl, who has been waiting.",
     rite: "The urge comes in a wave and passes. Leave the room, put the phone in another room at night, do twenty push-ups. Change the scene and the lotus loses its scent.",
-    ev: ["Lotophagon", "Lotophagon, Fading Bloom", "Lotophagon, Rooted in Salt", "Lotophagon, Withered"],
-    stages: ["Full power: towering over the lake, every eye lit, tendrils feeding on a thousand blossoms", "Wounded: half its eyes clouded, two legs broken, the blossoms wilting", "Bound: crouched on the shore, salt crystal growing up its legs", "Sealed: a collapsed husk of grey petal-skin on a dry lake bed, every eye closed"],
+    ev: ["Lotophagon, Seedling Bloom", "Lotophagon, Thorned Lotus", "Lotophagon, Lotus-Armoured", "Lotophagon, Devourer of Lakes"],
+    stages: ["A young phantom rising from a single dark lotus, a few eyes opening", "Grown: thorned tendrils, more eyes lit, petal-plates over its body", "Armoured in layered lotus-plate, its blossoms feeding on a dozen lakes", "Final boss: towering over the lake in petal-armour, every eye lit, tendrils feeding on a thousand blossoms"],
     sd: { p: "eerie tall faceless phantom without legs, lower body dissolving into a lake of black lotus flowers, crown of glowing violet lotus blossoms, smooth blank face with two glowing violet eyes, drifting over dark water at night, hypnotic mist",
       n: "nude, nsfw, woman, sexy, beautiful face, angel, demon horns, dragon", s: ["vast lake of glowing lotus, blazing blossom crown", "half the lotus dark, form flickering and translucent", "white salt crystal roots binding it to the shore", "withered grey husk of dead petals on a dry lake bed"] } },
 
@@ -338,8 +338,8 @@ const B = [
     why: "A whirlpool can't be filled; it can only be sailed around. Every clean day steers you further out of its pull.",
     fall: "Sealed, the water goes still and the maw closes into a calm black mirror. The calm it stole returns to the Moon-Wing.",
     rite: "Name the craving out loud, wait ten minutes, and do something with your hands. Cravings are waves: they rise, peak and fall.",
-    ev: ["Kenos", "Kenos, Slowing Tide", "Kenos, Chained Strait", "Kenos, Stilled"],
-    stages: ["Full power: erupting from the whirlpool, maw wide open, feelers lashing", "Wounded: rows of teeth broken, a feeler torn away, the whirlpool slowing", "Bound: black chains across the strait forcing its maw half closed", "Sealed: shrunken and coiled on the sea floor, its mouth grown shut"],
+    ev: ["Kenos, Rising Tide", "Kenos, Toothed Whirl", "Kenos, Iron-Jawed", "Kenos, Maw of the Strait"],
+    stages: ["A young whirlpool-beast, one ring of teeth and a few feelers", "Grown: several rings of teeth, longer feelers, the whirlpool deepening", "Armoured in black plates, teeth like iron, feelers lashing across the strait", "Final boss: erupting from a vast whirlpool, armoured maw wide open, feelers lashing"],
     sd: { p: "colossal whirlpool maw in a dark sea strait, concentric rings of jagged teeth spiraling down into an abyss, pale long feelers reaching from the rim, storm clouds, churning black water, ominous red glow from the depths",
       n: "dragon, fish, cute, human, ship close-up", s: ["roaring whirlpool, rings of teeth, lashing feelers", "slowing spin, broken teeth falling into the deep", "huge black iron chains across the strait, half-closed maw", "still black water, a closed scar on the sea surface, calm"] } },
 
@@ -378,8 +378,8 @@ const B = [
     why: "You don't beat a hydra by fighting every head; you burn the stumps. Each clean day seals one for good.",
     fall: "Sealed, its heads turn to dull lead and sink. The Wind-Reader catches the current and your course straightens.",
     rite: "Remove the bait: delete the shortcut, log out, put distance between you and it. A hydra can't bite what it can't reach.",
-    ev: ["Chrysomas", "Chrysomas, Burned Stumps", "Chrysomas, Leaden Coils", "Chrysomas, Sunk"],
-    stages: ["Full power: seven glittering heads, each holding a bait", "Wounded: several necks burned to blackened stumps", "Bound: its gold scales turning to grey lead, coils weighed down", "Sealed: a sunken leaden statue on the sea floor"],
+    ev: ["Chrysomas, Gilded Hatchling", "Chrysomas, Three-Headed", "Chrysomas, Golden-Armoured", "Chrysomas, Seven-Headed Hoard"],
+    stages: ["A young gold-scaled serpent with one head and a single glittering bait", "Grown: three heads, each holding a bait, scales thickening", "Golden armour plates along its necks, five heads, coils heavy with treasure", "Final boss: seven armoured, glittering heads, each holding a bait, coiled on a mountain of gold"],
     sd: { p: "monstrous many-headed sea hydra with golden scales, seven long serpent necks each holding a glittering bait in its jaws, coins and jewels, rising from a gilded sea at sunset, hypnotic golden glow, dark storm behind",
       n: "dragon wings, cute, cartoon, human, treasure chest close-up", s: ["seven glittering heads each holding shining bait", "several necks burned into blackened smoking stumps", "gold scales turning to dull grey lead, heavy coils", "sunken lead statue lying on the dark sea floor"] } },
 
@@ -513,8 +513,8 @@ const B = [
     why: "Every day of restraint is money that stays in the hold for the voyage that matters, and nectar for the Hive-Mother.",
     fall: "Sealed, it abandons the pile and crawls into the sea; the money it hoarded returns as comb in Melissara's hive.",
     rite: "Wait 48 hours before any purchase you didn't plan. If you still want it then, it isn't the crab talking.",
-    ev: ["Charyx", "Charyx, Shedding Boxes", "Charyx, Pinned Beneath the Pile", "Charyx, Shell-less"],
-    stages: ["Full power: rearing over its hoard, both claws open, every eye on you", "Wounded: the hoard avalanching off its back, a claw broken at the joint", "Bound: pinned under its own fallen hoard", "Sealed: a soft, shell-less crab crawling into the sea, leaving the pile behind"],
+    ev: ["Charyx, Hoarding Crab", "Charyx, Boxed Carapace", "Charyx, Vault-Shelled", "Charyx, Titan of the Pile"],
+    stages: ["A young crab dragging its first small hoard of boxes", "Grown: a hardened shell built from stacked boxes, claws thickening", "Armoured in vault-plates, its hoard piled high on its back", "Final boss: rearing over a mountain of hoard, both claws open, every eye on you"],
     sd: { p: "colossal monstrous hermit crab with pale soft body, carrying a towering teetering mound of shopping boxes, packages and gold coins as its shell, giant claws, scuttling on a beach of coins under a stormy sunset, ominous",
       n: "cute, cartoon, food, crab dish, dragon, human", s: ["towering pile of packages, claws snatching", "pile collapsing, boxes tumbling into the waves", "pinned beneath its own fallen hoard", "soft shell-less crab crawling into the sea, abandoned pile"] } },
 
@@ -534,8 +534,8 @@ const B = [
     why: "You eat your meals on purpose. Between them, you wait. Every craving you let pass proves you're the one at the table, not the swine.",
     fall: "Sealed, the golden collar breaks and the swine shrinks back toward a man. The comfort it stole returns to the Dawn Salmon, and the forge-beasts can build again.",
     rite: "The hunger test: would a plain, proper meal satisfy you right now? If only that one snack will do, it's a craving. Drink a glass of water and give it fifteen minutes.",
-    ev: ["Gastrimargos", "Gastrimargos, Cracked Collar", "Gastrimargos, Tethered at the Table", "Gastrimargos, Unmade Swine"],
-    stages: ["Full power: a hulking boar gorging at an endless table", "Wounded: the golden collar cracked, the table half empty", "Bound: chained to the table leg, starving for the next craving", "Sealed: collar broken, the swine shrunk and fading, the table bare"],
+    ev: ["Gastrimargos, Hungry Boar", "Gastrimargos, Collared Glutton", "Gastrimargos, Gold-Armoured", "Gastrimargos, Lord of the Table"],
+    stages: ["A young boar at a small table, a thin gold collar", "Grown: heavy, thick-hided, a gold collar, a longer table", "Armoured in gilded plates, tusks lengthening, an endless feast around it", "Final boss: a hulking armoured boar gorging at an endless table"],
     sd: { p: "colossal monstrous boar with sword-like curved tusks, wet snout, small glittering eyes, bristled hunched back, a golden collar around its thick neck, gorging beside a long feast table on a dark enchanted island, candles, ominous fog",
       n: "cute pig, cartoon, peppa, farm, human, dragon", s: ["hulking boar gorging at an endless feast table", "cracked golden collar, half-empty table", "chained to the table leg, gaunt and straining", "broken collar, shrunken fading swine, bare table"] } },
 
