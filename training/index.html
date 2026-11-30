@@ -569,6 +569,7 @@ async function expFile(){
     const f=new File([blob],name,{type:"application/json"});
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});markBackup();render();return}
   }catch(e){if(e&&e.name==="AbortError")return}
+  if(window.NATIVE&&NATIVE.on){const r=await NATIVE.saveFile(name,dataJSON(true));if(r===true){markBackup();render()}return}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);markBackup();render();
 }

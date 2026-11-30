@@ -1,0 +1,18 @@
+{
+  "appId": "app.yxdhu.thesystem",
+  "appName": "The System",
+  "webDir": "www",
+  "backgroundColor": "#05070f",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false,
+    "limitsNavigationsToAppBoundDomains": false,
+    "preferredContentMode": "mobile"
+  },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": false, "backgroundColor": "#05070f", "showSpinner": false },
+    "Keyboard": { "resize": "native", "resizeOnFullScreen": false },
+    "StatusBar": { "style": "DARK", "overlaysWebView": true }
+  }
+}

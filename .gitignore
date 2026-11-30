@@ -1,0 +1,11 @@
+node_modules/
+www/
+ios/App/Pods/
+ios/App/build/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+build/
+*.xcuserstate
+xcuserdata/
+.DS_Store

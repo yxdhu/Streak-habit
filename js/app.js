@@ -104,6 +104,7 @@ function toast(title, text, cls, important) {
   const lvl = S.settings.toasts;
   if (lvl === "off" || (lvl === "important" && !important)) return;
   const box = $("toasts"); if (!box) return;
+  if (window.NATIVE && NATIVE.on) NATIVE.haptic(cls === "warn" ? "warn" : important ? "success" : "light");
   while (box.children.length >= 3) box.removeChild(box.firstChild);
   const el = document.createElement("div");
   el.className = "toast " + (cls || ""); el.innerHTML = `<b>${esc(title)}</b><span>${esc(text)}</span>`;
@@ -356,11 +357,25 @@ const A = window.A = {
       () => { ok(); toast("BACKUP COPIED", "Paste it into Notes to keep it safe.", "", true); },
       () => { prompt("Copy this backup:", j); ok(); });
   },
-  fileBackup() {
+  async fileBackup() {
+    if (window.NATIVE && NATIVE.on) {
+      const r = await NATIVE.saveFile(`system-backup-${td()}.json`, JSON.stringify(S, null, 1));
+      if (r === true) { S.lastBackup = td(); save(); render(); } else if (r !== "cancelled") toast("SYSTEM", "Couldn't open the share sheet. Use Copy backup instead.", "warn", true);
+      return;
+    }
     const blob = new Blob([JSON.stringify(S, null, 1)], { type: "application/json" }), a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = `system-backup-${td()}.json`; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
     S.lastBackup = td(); save(); render();
+  },
+  async transferOut() {
+    const o = { app: "system-transfer", v: 1, at: new Date().toISOString(), data: {} };
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(streaks\.|fitness-tracker|body\.)/.test(k)) o.data[k] = localStorage.getItem(k); }
+    const j = JSON.stringify(o), name = `system-transfer-${td()}.json`;
+    if (window.NATIVE && NATIVE.on) { const r = await NATIVE.saveFile(name, j); if (r === false) toast("SYSTEM", "Couldn't open the share sheet.", "warn", true); return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([j], { type: "application/json" })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast("TRANSFER FILE SAVED", "Open it in the iPhone app: Settings → Restore from file.", "", true);
   },
   pasteRestore() { const j = prompt("Paste your backup here. It replaces the data on this device."); if (j) restore(j); },
   fileRestore(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => restore(String(r.result)); r.readAsText(f); inp.value = ""; },
@@ -385,6 +400,13 @@ const A = window.A = {
 };
 function restore(j) {
   let o; try { o = JSON.parse(j); } catch (e) { alert("That backup could not be read."); return; }
+  if (o && o.app === "system-transfer" && o.data && typeof o.data === "object") {
+    const ks = Object.keys(o.data).filter(k => /^(streaks\.|fitness-tracker|body\.)/.test(k));
+    if (!ks.length || !confirm(`Replace ALL data on this device (habits and workouts) with this transfer file? ${ks.length} data sets.`)) return;
+    try { localStorage.setItem(KEY + ".before-restore", localStorage.getItem(KEY) || ""); } catch (e) {}
+    ks.forEach(k => { try { localStorage.setItem(k, String(o.data[k])); } catch (e) {} });
+    setTimeout(() => location.reload(), 600); toast("TRANSFER IMPORTED", "Reloading…", "", true); return;
+  }
   if (!o || typeof o !== "object" || !o.logs || !o.weights) { alert("That doesn't look like a backup from this app."); return; }
   if (!confirm("Replace the data on this device with this backup? A copy of the current data is kept on this device.")) return;
   try { localStorage.setItem(KEY + ".before-restore", JSON.stringify(S)); } catch (e) {}
@@ -853,8 +875,9 @@ function viewSettings() {
     <div class="h2">Habits and monsters</div><div class="card" style="padding:4px 14px">
       <div class="tg"><span>Habits<br><small class="muted">Sections, type, monster rank, schedule, pause, hide</small></span><button class="btn ghost sm" onclick="A.sheet('edit')">Edit</button></div>
       <div class="tg"><span>Monster names and descriptions<br><small class="muted">Open any monster in Hunt</small></span><button class="btn ghost sm" onclick="A.tab('hunt')">Hunt</button></div></div>
-    <div class="h2">Backup</div><div class="card"><p style="margin-top:0">Last backup: ${nb}. Your progress lives only on this device. XP, monsters, drops and items are rebuilt from the backup's history; your crafts, gear and names are saved in it too. Training has its own backup under its ⚙.</p>
-      <div class="row"><button class="btn sm" onclick="A.copyBackup()">Copy backup</button><button class="btn ghost sm" onclick="A.fileBackup()">Download file</button>
+    <div class="h2">Backup</div><div class="card"><p style="margin-top:0">Last backup: ${nb}. Your progress lives only on this device. XP, monsters, drops and items are rebuilt from the backup's history; your crafts, gear and names are saved in it too. Training has its own backup under its ⚙. “Transfer everything” saves habits and workouts together, to move them into the iPhone app.</p>
+      <div class="row"><button class="btn sm" onclick="A.copyBackup()">Copy backup</button><button class="btn ghost sm" onclick="A.fileBackup()">${window.NATIVE && NATIVE.on ? "Save / share file" : "Download file"}</button>
+      <button class="btn ghost sm" onclick="A.transferOut()">Transfer everything</button>
       <button class="btn ghost sm" onclick="A.pasteRestore()">Restore from text</button><label class="btn ghost sm" style="cursor:pointer">Restore from file<input type="file" accept="application/json,.json,.txt" hidden onchange="A.fileRestore(this)"></label></div></div>
     <div class="h2">Start over</div><div class="card"><p style="margin-top:0">Reset to Level 1 and E-Rank with an empty history. Habit setup, monster names, your name and settings stay. Make a backup first if you might want this history later.</p>
       <div class="row"><button class="btn danger sm" onclick="A.startOver()">Reset everything</button>${hasReset ? `<button class="btn ghost sm" onclick="A.undoReset()">Undo last reset</button>` : ""}</div></div>`;
