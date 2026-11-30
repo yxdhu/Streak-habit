@@ -37,27 +37,128 @@ const PUSH = ["chest", "delt_f", "delt_l", "triceps"], PULL = ["lats", "rhomboid
 const UPPER = MUS.filter(m => m.r === "up").map(m => m.id), LOWER = MUS.filter(m => m.r === "low").map(m => m.id);
 const FRONTCH = ["chest", "delt_f", "abs", "quads", "hipflex"], BACKCH = ["lats", "rhomboids", "delt_r", "lowback", "hams", "glutes"];
 
-/* ---------- exercises → muscles (p primary, s secondary) ---------- */
+/* ---------- individual muscles ----------
+   Each unit is a real anatomical muscle or subdivision, matched to the named meshes of the 3D model
+   (BodyParts3D / Z-Anatomy names, side removed). g = the group it rolls up into. */
+const UNITS = [
+  ["pec_clav", "Upper chest", "Pectoralis major, clavicular part", "chest", /^clavicular part of pectoralis major$/],
+  ["pec_stern", "Middle chest", "Pectoralis major, sternocostal part", "chest", /^sternocostal part of pectoralis major$/],
+  ["pec_abd", "Lower chest", "Pectoralis major, abdominal part", "chest", /^abdominal part of pectoralis major$/],
+  ["pec_min", "Pectoralis minor", "Pectoralis minor (deep)", "chest", /^pectoralis minor$/],
+  ["serratus", "Serratus anterior", "Serratus anterior", "chest", /^serratus anterior$/],
+  ["delt_ant", "Front deltoid", "Deltoid, clavicular part", "delt_f", /^clavicular part of deltoid$/],
+  ["delt_lat", "Side deltoid", "Deltoid, acromial part", "delt_l", /^acromial part of deltoid$/],
+  ["delt_post", "Rear deltoid", "Deltoid, spinal part", "delt_r", /^spinal part of deltoid$/],
+  ["cuff", "Rotator cuff", "Supraspinatus, infraspinatus, teres minor, subscapularis", "delt_r", /^(supraspinatus|infraspinatus muscle|teres minor|subscapularis)$/],
+  ["bic_long", "Biceps, long head", "Biceps brachii, caput longum", "biceps", /^long head of biceps brachii$/],
+  ["bic_short", "Biceps, short head", "Biceps brachii, caput breve", "biceps", /^short head of biceps brachii$/],
+  ["brachialis", "Brachialis", "Brachialis & coracobrachialis", "biceps", /^(brachialis|coracobrachialis)$/],
+  ["tri_long", "Triceps, long head", "Triceps brachii, caput longum", "triceps", /^long head of triceps brachii$/],
+  ["tri_lat", "Triceps, lateral head", "Triceps brachii, caput laterale", "triceps", /^lateral head of triceps brachii$/],
+  ["tri_med", "Triceps, medial head", "Triceps brachii, caput mediale & anconeus", "triceps", /^(medial head of triceps brachii|anconeus)$/],
+  ["brachiorad", "Brachioradialis", "Brachioradialis", "forearms", /^brachioradialis$/],
+  ["fa_flex", "Forearm flexors", "Flexor carpi, flexor digitorum, palmaris longus, pronator teres", "forearms", /^(flexor carpi radialis|humeral head of flexor carpi ulnaris|ulnar head of flexor carpi ulnaris|palmaris longus|flexor digitorum superficialis.*|flexor digitorum profundus|flexor pollicis longus|humeral head of pronator teres|ulnar head of pronator teres|pronator quadratus)$/],
+  ["fa_ext", "Forearm extensors", "Extensor carpi, extensor digitorum, supinator", "forearms", /^(extensor carpi radialis (longus|brevis)|extensor carpi ulnaris.*|extensor digitorum|extensor digiti minimi|extensor indicis|extensor pollicis (longus|brevis)|abductor pollicis longus|supinator)$/],
+  ["trap_up", "Upper trapezius", "Trapezius, descending part & levator scapulae", "traps", /^(descending part of trapezius|levator scapulae)$/],
+  ["trap_mid", "Middle trapezius", "Trapezius, transverse part", "traps", /^transverse part of trapezius$/],
+  ["trap_low", "Lower trapezius", "Trapezius, ascending part", "traps", /^ascending part of trapezius$/],
+  ["lats", "Latissimus dorsi", "Latissimus dorsi", "lats", /^latissimus dorsi$/],
+  ["teres_maj", "Teres major", "Teres major", "lats", /^teres major$/],
+  ["rhomb", "Rhomboids", "Rhomboid major & minor", "rhomboids", /^rhomboid (major|minor)$/],
+  ["rect_abd", "Rectus abdominis", "Rectus abdominis", "abs", /^rectus abdominis$/],
+  ["ext_obl", "External oblique", "Obliquus externus abdominis", "obliques", /^external oblique$/],
+  ["int_obl", "Internal oblique", "Obliquus internus abdominis", "obliques", /^internal oblique$/],
+  ["tva", "Transverse abdominis", "Transversus abdominis (deep)", "tva", /^transversus abdominis$/],
+  ["erector", "Erector spinae", "Iliocostalis, longissimus, spinalis", "lowback", /^(iliocostalis (lumborum|thoracis)|longissimus thoracis|spinalis thoracis|spinalis)$/],
+  ["multifidus", "Multifidus", "Multifidus & rotatores (deep)", "lowback", /^(multifidus (lumborum|thoracis)|rotatores)$/],
+  ["ql", "Quadratus lumborum", "Quadratus lumborum (deep)", "lowback", /^quadratus lumborum$/],
+  ["rect_fem", "Rectus femoris", "Quadriceps: rectus femoris", "quads", /^rectus femoris$/],
+  ["vast_lat", "Vastus lateralis", "Quadriceps: vastus lateralis", "quads", /^vastus lateralis$/],
+  ["vast_med", "Vastus medialis", "Quadriceps: vastus medialis", "quads", /^vastus medialis$/],
+  ["vast_int", "Vastus intermedius", "Quadriceps: vastus intermedius (deep)", "quads", /^vastus intermedius$/],
+  ["bf_long", "Biceps femoris, long head", "Hamstrings: biceps femoris, caput longum", "hams", /^long head of biceps femoris$/],
+  ["bf_short", "Biceps femoris, short head", "Hamstrings: biceps femoris, caput breve", "hams", /^short head of biceps femoris$/],
+  ["semiten", "Semitendinosus", "Hamstrings: semitendinosus", "hams", /^semitendinosus$/],
+  ["semimem", "Semimembranosus", "Hamstrings: semimembranosus", "hams", /^semimembranosus$/],
+  ["glute_max", "Gluteus maximus", "Gluteus maximus", "glutes", /^gluteus maximus$/],
+  ["glute_med", "Gluteus medius", "Gluteus medius", "glutes", /^gluteus medius$/],
+  ["glute_min", "Gluteus minimus & TFL", "Gluteus minimus, tensor fasciae latae", "glutes", /^(gluteus minimus|tensor fasciae latae)$/],
+  ["add_magnus", "Adductor magnus", "Adductor magnus & minimus", "adductors", /^adductor (magnus|minimus)$/],
+  ["add_long", "Adductor longus & brevis", "Adductor longus, brevis, pectineus", "adductors", /^(adductor (longus|brevis)|pectineus)$/],
+  ["gracilis", "Gracilis", "Gracilis", "adductors", /^gracilis$/],
+  ["psoas", "Iliopsoas", "Psoas major & iliacus", "hipflex", /^(psoas major|iliacus)$/],
+  ["sartorius", "Sartorius", "Sartorius", "hipflex", /^sartorius$/],
+  ["gastro_med", "Gastrocnemius, medial head", "Gastrocnemius, caput mediale", "calves", /^medial head of gastrocnemius$/],
+  ["gastro_lat", "Gastrocnemius, lateral head", "Gastrocnemius, caput laterale", "calves", /^lateral head of gastrocnemius$/],
+  ["soleus", "Soleus", "Soleus & plantaris", "calves", /^(soleus|plantaris)$/],
+  ["tib_ant", "Tibialis anterior", "Tibialis anterior", "tibialis", /^tibialis anterior$/]
+].map(([id, n, lat, g, re]) => ({ id, n, lat, g, re, unit: 1 }));
+const UBY = {}; UNITS.forEach(u => (UBY[u.id] = u));
+/* group token → its default units (used by keyword rules and Training's muscle groups) */
+const GDEF = { chest: "pec_stern pec_clav pec_abd", delt_f: "delt_ant", delt_l: "delt_lat", delt_r: "delt_post", biceps: "bic_long bic_short brachialis",
+  triceps: "tri_long tri_lat tri_med", forearms: "brachiorad fa_flex fa_ext", traps: "trap_up trap_mid trap_low", lats: "lats teres_maj", rhomboids: "rhomb",
+  abs: "rect_abd", obliques: "ext_obl int_obl", tva: "tva", lowback: "erector multifidus", quads: "rect_fem vast_lat vast_med vast_int",
+  hams: "bf_long bf_short semiten semimem", glutes: "glute_max glute_med", adductors: "add_long add_magnus gracilis", hipflex: "psoas", calves: "gastro_med gastro_lat soleus", tibialis: "tib_ant" };
+const meshKey = name => String(name || "").toLowerCase().replace(/_/g, " ").replace(/\b(left|right)\b/g, "").replace(/\s+/g, " ").trim();
+function unitOfMesh(name) { const k = meshKey(name); const u = UNITS.find(x => x.re.test(k)); return u ? u.id : null; }
+
+/* ---------- exercises → individual muscles: [primary, secondary] ---------- */
 const EX = {
-  "Bench Press (Barbell or DB)": ["chest", "delt_f triceps"], "Incline Bench Press": ["chest delt_f", "triceps"], "Decline Bench Press": ["chest", "triceps delt_f"],
-  "Cable Chest Press (Bench DB Fly)": ["chest", "delt_f"], "Cable Chest Press (Lower Chest)": ["chest", "triceps delt_f"], "Cable Chest Fly (Upper Chest)": ["chest", "delt_f"],
-  "Triceps Bench Skull Extension": ["triceps", ""], "Dumbbell Seated Triceps Extension": ["triceps", ""], "Cable Pushdown": ["triceps", "forearms"],
-  "Low Pulley Overhead Tricep": ["triceps", ""], "Dumbbell Triceps Kickback": ["triceps", "delt_r"], "Small Bar Pushdown": ["triceps", "forearms"], "Dumbbell Tricep Extension": ["triceps", ""],
-  "Lat Pulldown (Front & Back)": ["lats", "biceps rhomboids delt_r"], "Lat Pulldown Close Grip": ["lats", "biceps rhomboids"], "Seated Cable Row": ["rhomboids lats", "biceps delt_r traps"],
-  "Bent Over Rows": ["lats rhomboids", "delt_r biceps lowback traps"], "Chest-Supported Row": ["rhomboids lats", "delt_r biceps"], "Straight-Arm Pulldown": ["lats", "triceps"],
-  "Back Extension": ["lowback", "glutes hams"], "Conventional Deadlift": ["lowback glutes hams", "quads traps forearms lats"],
-  "Barbell Curls": ["biceps", "forearms"], "Dumbbell Curls": ["biceps", "forearms"], "Hammer Curls": ["biceps forearms", ""], "Cable Machine Short Bar": ["biceps", "forearms"],
-  "Concentration Curl": ["biceps", ""], "Preacher Curl": ["biceps", "forearms"],
-  "Shoulder Press": ["delt_f", "delt_l triceps traps"], "Dumbbell Shoulder Press": ["delt_f", "delt_l triceps"], "Arnold Press (Dumbbell)": ["delt_f delt_l", "triceps"],
-  "Seated Lateral Raise": ["delt_l", "traps"], "Face Pull": ["delt_r", "rhomboids traps"], "Reverse Pec Deck (Rear Delt Fly)": ["delt_r", "rhomboids"],
-  "Dumbbell Shrug": ["traps", "forearms"], "Wrist Curl": ["forearms", ""],
-  "Barbell Back Squat": ["quads glutes", "adductors lowback"], "Barbell Front Squat": ["quads", "glutes abs lowback"], "Leg Press": ["quads", "glutes adductors"], "Leg Extension": ["quads", ""],
-  "Walking Lunges": ["quads glutes", "adductors hams calves"], "Bulgarian Split Squat": ["quads glutes", "adductors hams"],
-  "Seated Leg Curl": ["hams", "calves"], "Romanian Deadlift": ["hams glutes", "lowback forearms"], "Hip Thrust": ["glutes", "hams adductors"],
-  "Standing Calf Raise": ["calves", ""], "Seated Calf Raise": ["calves", ""],
-  "Hanging Leg Raises": ["hipflex abs", "obliques forearms"], "Cable Crunch": ["abs", "obliques"], "Sit-ups": ["abs hipflex", "obliques"], "Russian Twists": ["obliques", "abs tva"],
+  "Bench Press (Barbell or DB)": ["pec_stern pec_clav", "pec_abd delt_ant tri_lat tri_med tri_long serratus"],
+  "Incline Bench Press": ["pec_clav delt_ant", "pec_stern tri_lat tri_med"],
+  "Decline Bench Press": ["pec_abd pec_stern", "tri_lat tri_med delt_ant"],
+  "Cable Chest Press (Bench DB Fly)": ["pec_stern", "pec_clav pec_abd delt_ant bic_short"],
+  "Cable Chest Press (Lower Chest)": ["pec_abd pec_stern", "tri_lat tri_med"],
+  "Cable Chest Fly (Upper Chest)": ["pec_clav", "delt_ant pec_stern bic_short"],
+  "Triceps Bench Skull Extension": ["tri_long tri_lat tri_med", ""],
+  "Dumbbell Seated Triceps Extension": ["tri_long", "tri_lat tri_med"],
+  "Cable Pushdown": ["tri_lat tri_med", "tri_long"],
+  "Low Pulley Overhead Tricep": ["tri_long", "tri_lat tri_med"],
+  "Dumbbell Triceps Kickback": ["tri_lat tri_long", "tri_med delt_post"],
+  "Small Bar Pushdown": ["tri_lat tri_med", "tri_long"],
+  "Dumbbell Tricep Extension": ["tri_long", "tri_lat tri_med"],
+  "Lat Pulldown (Front & Back)": ["lats teres_maj", "bic_long bic_short brachialis rhomb trap_low delt_post"],
+  "Lat Pulldown Close Grip": ["lats", "teres_maj brachialis bic_long bic_short rhomb"],
+  "Seated Cable Row": ["rhomb trap_mid lats", "delt_post teres_maj bic_long brachialis erector"],
+  "Bent Over Rows": ["lats rhomb trap_mid", "delt_post teres_maj erector bic_long brachialis glute_max"],
+  "Chest-Supported Row": ["rhomb trap_mid lats", "delt_post teres_maj brachialis"],
+  "Straight-Arm Pulldown": ["lats teres_maj", "tri_long pec_abd"],
+  "Back Extension": ["erector", "glute_max semiten semimem bf_long multifidus"],
+  "Conventional Deadlift": ["erector glute_max add_magnus", "semiten semimem bf_long vast_lat vast_med rect_fem trap_up fa_flex lats multifidus"],
+  "Barbell Curls": ["bic_long bic_short", "brachialis brachiorad"],
+  "Dumbbell Curls": ["bic_long bic_short", "brachialis brachiorad"],
+  "Hammer Curls": ["brachialis brachiorad", "bic_long"],
+  "Cable Machine Short Bar": ["bic_short bic_long", "brachialis"],
+  "Concentration Curl": ["bic_short bic_long", "brachialis"],
+  "Preacher Curl": ["bic_short brachialis", "bic_long"],
+  "Shoulder Press": ["delt_ant", "delt_lat tri_lat tri_med tri_long trap_up serratus pec_clav"],
+  "Dumbbell Shoulder Press": ["delt_ant", "delt_lat tri_lat tri_med trap_up serratus"],
+  "Arnold Press (Dumbbell)": ["delt_ant delt_lat", "tri_lat tri_med trap_up"],
+  "Seated Lateral Raise": ["delt_lat", "delt_ant trap_up"],
+  "Face Pull": ["delt_post", "cuff trap_mid rhomb"],
+  "Reverse Pec Deck (Rear Delt Fly)": ["delt_post", "trap_mid rhomb cuff"],
+  "Dumbbell Shrug": ["trap_up", "fa_flex trap_mid"],
+  "Wrist Curl": ["fa_flex", ""],
+  "Barbell Back Squat": ["vast_lat vast_med vast_int rect_fem glute_max", "add_magnus erector soleus"],
+  "Barbell Front Squat": ["vast_lat vast_med vast_int rect_fem", "glute_max erector rect_abd"],
+  "Leg Press": ["vast_lat vast_med vast_int", "glute_max add_magnus rect_fem"],
+  "Leg Extension": ["rect_fem vast_lat vast_med vast_int", ""],
+  "Walking Lunges": ["glute_max vast_lat vast_med vast_int", "rect_fem add_magnus glute_med gastro_med soleus"],
+  "Bulgarian Split Squat": ["glute_max vast_lat vast_med", "vast_int rect_fem add_magnus glute_med"],
+  "Seated Leg Curl": ["semiten semimem bf_long bf_short", "gastro_med gastro_lat gracilis sartorius"],
+  "Romanian Deadlift": ["semiten semimem bf_long glute_max", "erector add_magnus fa_flex"],
+  "Hip Thrust": ["glute_max", "glute_med semiten bf_long add_magnus"],
+  "Standing Calf Raise": ["gastro_med gastro_lat", "soleus"],
+  "Seated Calf Raise": ["soleus", "gastro_med gastro_lat"],
+  "Hanging Leg Raises": ["psoas rect_abd", "ext_obl rect_fem fa_flex"],
+  "Cable Crunch": ["rect_abd", "ext_obl int_obl"],
+  "Sit-ups": ["rect_abd psoas", "ext_obl rect_fem"],
+  "Russian Twists": ["ext_obl int_obl", "rect_abd tva"],
   /* calisthenics habits */
-  "Push-ups": ["chest", "triceps delt_f tva"], "Pull-ups": ["lats", "biceps rhomboids forearms delt_r"], "Plank": ["tva abs", "obliques delt_f glutes"], "Dips": ["triceps chest", "delt_f"]
+  "Push-ups": ["pec_stern", "pec_clav delt_ant tri_lat tri_med serratus tva"],
+  "Pull-ups": ["lats", "teres_maj bic_long bic_short brachialis rhomb trap_low fa_flex"],
+  "Plank": ["tva rect_abd", "ext_obl int_obl delt_ant glute_max"],
+  "Dips": ["tri_lat tri_med tri_long pec_abd", "delt_ant pec_stern"]
 };
 /* custom or renamed exercises: keyword rules, then Training's own muscle group */
 const KW = [
@@ -77,13 +178,17 @@ const KW = [
 const GRP = { Chest: ["chest", "delt_f triceps"], Back: ["lats rhomboids", "biceps delt_r"], Shoulders: ["delt_f delt_l", "triceps"], "Rear delts": ["delt_r", "rhomboids"],
   Biceps: ["biceps", "forearms"], Triceps: ["triceps", ""], Forearms: ["forearms", ""], Traps: ["traps", ""], Quads: ["quads", "glutes"], Hamstrings: ["hams", "glutes"],
   Glutes: ["glutes", "hams"], Calves: ["calves", ""], Abs: ["abs", "obliques"] };
-const sp = s => (s ? s.split(" ").filter(Boolean) : []);
+const sp = s => [...new Set((s ? s.split(" ").filter(Boolean) : []).flatMap(t => (UBY[t] ? [t] : GDEF[t] ? GDEF[t].split(" ") : [])))];
+/* individual muscles an exercise trains: { p: primary unit ids, s: secondary unit ids } */
 function musclesOf(name, F) {
   let m = EX[name];
   if (!m) { const k = KW.find(([re]) => re.test(name)); if (k) m = [k[1], k[2]]; }
   if (!m) { const g = F && F.exo && F.exo[name] && F.exo[name].m; if (g && GRP[g]) m = GRP[g]; }
-  return m ? { p: sp(m[0]), s: sp(m[1]).filter(x => !sp(m[0]).includes(x)) } : { p: [], s: [] };
+  if (!m) return { p: [], s: [] };
+  const p = sp(m[0]); return { p, s: sp(m[1]).filter(x => !p.includes(x)) };
 }
+/* the same, rolled up to the 21 groups */
+function groupsOf(name, F) { const m = musclesOf(name, F), p = [...new Set(m.p.map(u => UBY[u].g))]; return { p, s: [...new Set(m.s.map(u => UBY[u].g))].filter(g => !p.includes(g)) }; }
 
 /* ---------- sessions: Training workouts + calisthenics habits ---------- */
 const at = (d, h) => { const [y, m, dd] = d.split("-").map(Number); return new Date(y, m - 1, dd, h || 0, 0, 0).getTime(); };
@@ -111,70 +216,83 @@ function sessions(S, V, F, H, now) {
 }
 function isoOf(ms) { const d = new Date(ms); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 
-/* load of one session per muscle, in "effective sets": primary 1.0, secondary 0.5,
-   heavy sets (≤5 reps) count a little more, very light ones (>20 reps) a little less. */
+/* load of one session per individual muscle, in "effective sets": primary 1.0 (shared when an exercise
+   has several prime movers), secondary 0.5; heavy sets (≤5 reps) count a little more, very light (>20) less.
+   Groups get the highest load of their muscles, so a bench press is ~4 sets of chest, not 4 × 3 parts. */
 function sessionLoad(s, F) {
-  const L = {}, vol = {}, prim = {}, info = [], k = s.light || 1;
+  const U = {}, uvol = {}, uprim = {}, info = [], k = s.light || 1;
   s.ex.forEach(e => {
-    const m = musclesOf(e.n, F), share = 1 / Math.max(1, m.p.length * 0.75);
+    const m = musclesOf(e.n, F), share = Math.min(1, 1.25 / Math.max(1, m.p.length * 0.6));
     let eff = 0, kg = 0;
     e.sets.forEach(x => { eff += (x.r && x.r <= 5 ? 1.15 : x.r > 20 ? 0.8 : 1) * k; kg += (x.w || 0) * (x.r || 0); });
-    m.p.forEach(id => { L[id] = (L[id] || 0) + eff * Math.min(1, share * 1.25); vol[id] = (vol[id] || 0) + kg; prim[id] = 1; });
-    m.s.forEach(id => { L[id] = (L[id] || 0) + eff * 0.5; vol[id] = (vol[id] || 0) + kg * 0.5; });
-    info.push({ n: e.n, sets: e.sets.length, p: m.p, s: m.s });
+    m.p.forEach(id => { U[id] = (U[id] || 0) + eff * share; uvol[id] = (uvol[id] || 0) + kg; uprim[id] = 1; });
+    m.s.forEach(id => { U[id] = (U[id] || 0) + eff * 0.5; uvol[id] = (uvol[id] || 0) + kg * 0.5; });
+    info.push({ n: e.n, sets: e.sets.length, p: m.p, s: m.s, gp: [...new Set(m.p.map(u => UBY[u].g))], gs: [...new Set(m.s.map(u => UBY[u].g))] });
   });
-  return { L, vol, prim, info };
+  const L = {}, vol = {}, prim = {};
+  Object.keys(U).forEach(id => { const g = UBY[id].g; L[g] = Math.max(L[g] || 0, U[id]); vol[g] = Math.max(vol[g] || 0, uvol[id]); if (uprim[id]) prim[g] = 1; });
+  return { U, uvol, uprim, L, vol, prim, info };
 }
 
-/* ---------- recovery model ----------
-   Required hours = base × load factor × (1.2 if the muscle was untrained for 10+ days)
-   + half of whatever recovery was still left when it was trained again.
-   Soreness you report after the session scales what's left: none ×0.8, mild ×1, moderate ×1.15, very ×1.3. */
+/* ---------- recovery model (per individual muscle) ----------
+   Fresh need = base × clamp(0.35 + 0.1·load, 0.4, 1.4) × 1.15 if untrained 10+ days.
+   Leftover fatigue carries over partly (max of fresh and leftover, plus ¼ of the leftover for real sessions),
+   capped at 1.6 × base. Soreness you report for a group after its last session scales what's left:
+   none ×0.8, mild ×1, moderate ×1.15, very ×1.3. Groups show their slowest-recovering muscle. */
 const SORE = [{ k: 0, n: "None", f: 0.8 }, { k: 1, n: "Mild", f: 1 }, { k: 2, n: "Moderate", f: 1.15 }, { k: 3, n: "Very sore", f: 1.3 }];
+function blank(id) { return { id, last: null, end: 0, R: 0, L: 0, prim: 0, hits: [], early: [], left: 0, frac: 0, status: "none", sore: null, doms: null }; }
+function finish(x, base, now) {
+  const left = x.last ? Math.max(0, (x.end - now) / HR) : 0, frac = x.R ? left / x.R : 0;
+  x.left = left; x.frac = frac;
+  x.status = !x.last ? "none" : left <= 0 ? (now - x.end > 12 * 24 * HR ? "none" : "ready") : frac > 0.66 ? "red" : frac > 0.33 ? "orange" : "yellow";
+  if (x.last) { const sinceH = (now - x.last.t) / HR, sc = x.last.L * (x.last.novel ? 1.6 : 1) * (x.last.prim ? 1 : 0.6); x.doms = sinceH > 96 ? null : sc >= 6 ? "Likely" : sc >= 3 ? "Possible" : "Unlikely"; }
+}
 function model(S, V, F, H, now) {
   const ses = sessions(S, V, F, H, now).filter(s => s.t <= now);
   ses.forEach(s => Object.assign(s, sessionLoad(s, F)));
-  const st = {};
-  MUS.forEach(m => (st[m.id] = { id: m.id, last: null, end: 0, R: 0, L: 0, prim: 0, hits: [], early: [] }));
-  ses.forEach(s => Object.keys(s.L).forEach(id => {
-    const x = st[id], L = s.L[id]; if (!x || L < 0.4) return;
-    const novel = !x.last || s.t - x.last.t > 10 * 24 * HR;
-    const carry = Math.max(0, x.end - s.t) / HR;
-    /* a real session on a muscle that still had a third or more of its recovery left */
+  const su = {}; UNITS.forEach(u => (su[u.id] = blank(u.id)));
+  ses.forEach(s => Object.keys(s.U).forEach(id => {
+    const x = su[id], L = s.U[id], base = BY[UBY[id].g].base; if (L < 0.4) return;
+    const novel = !x.last || s.t - x.last.t > 10 * 24 * HR, carry = Math.max(0, x.end - s.t) / HR;
     if (x.last && L >= 2 && carry > x.R * 0.33) x.early.push({ t: s.t, d: s.d, left: carry });
-    const fresh = BY[id].base * Math.max(0.4, Math.min(1.4, 0.35 + 0.1 * L)) * (novel ? 1.15 : 1);
-    /* leftover fatigue carries over partly; light work barely adds to it */
-    const R = Math.min(BY[id].base * 1.6, Math.max(fresh, carry) + (L >= 2 ? carry * 0.25 : 0));
-    x.last = { t: s.t, d: s.d, L, R, prim: !!s.prim[id], name: s.name, novel };
-    x.R = R; x.L = L; x.end = s.t + R * HR; x.prim = !!s.prim[id];
-    x.hits.push({ t: s.t, d: s.d, L, prim: !!s.prim[id], vol: s.vol[id] || 0 });
+    const fresh = base * Math.max(0.4, Math.min(1.4, 0.35 + 0.1 * L)) * (novel ? 1.15 : 1);
+    const R = Math.min(base * 1.6, Math.max(fresh, carry) + (L >= 2 ? carry * 0.25 : 0));
+    x.last = { t: s.t, d: s.d, L, R, prim: !!s.uprim[id], name: s.name, novel };
+    x.R = R; x.L = L; x.end = s.t + R * HR; x.prim = !!s.uprim[id];
+    x.hits.push({ t: s.t, d: s.d, L, prim: !!s.uprim[id], vol: s.uvol[id] || 0 });
   }));
-  /* soreness feedback after the last session adjusts what's left */
-  MUS.forEach(m => {
-    const x = st[m.id], fb = ((S.sore || {})[m.id] || []).filter(e => e.t <= now);
-    const f = fb.length ? fb[fb.length - 1] : null;
-    x.sore = f && x.last && f.t >= x.last.t ? f.lv : f && !x.last ? f.lv : null;
-    x.soreT = f ? f.t : null;
-    if (x.last && x.sore != null) { const k = SORE[x.sore].f; x.end = x.last.t + (x.end - x.last.t) * k; x.R = x.R * k; }
-    const left = x.last ? Math.max(0, (x.end - now) / HR) : 0, frac = x.R ? left / x.R : 0;
-    x.left = left; x.frac = frac;
-    x.status = !x.last ? "none" : left <= 0 ? (now - x.end > 12 * 24 * HR ? "none" : "ready") : frac > 0.66 ? "red" : frac > 0.33 ? "orange" : "yellow";
-    if (x.last) {
-      const sinceH = (now - x.last.t) / HR, score = x.last.L * (x.last.novel ? 1.6 : 1) * (x.last.prim ? 1 : 0.6);
-      x.doms = sinceH > 96 ? null : score >= 6 ? "Likely" : score >= 3 ? "Possible" : "Unlikely";
-    }
+  /* soreness is reported per group and applies to its muscles trained before the report */
+  const sore = {};
+  MUS.forEach(m => { const fb = ((S.sore || {})[m.id] || []).filter(e => e.t <= now); sore[m.id] = fb.length ? fb[fb.length - 1] : null; });
+  UNITS.forEach(u => {
+    const x = su[u.id], f = sore[u.g];
+    if (x.last && f && f.t >= x.last.t) { const k = SORE[f.lv].f; x.end = x.last.t + (x.end - x.last.t) * k; x.R *= k; x.sore = f.lv; }
+    finish(x, BY[u.g].base, now);
   });
-  return { ses, st };
+  /* groups: the slowest-recovering muscle decides; history from the most-loaded muscle per session */
+  const st = {};
+  MUS.forEach(m => {
+    const us = UNITS.filter(u => u.g === m.id).map(u => su[u.id]), act = us.filter(x => x.last);
+    const worst = act.slice().sort((a, b) => b.left - a.left || b.frac - a.frac || (b.last.t - a.last.t))[0];
+    const g = worst ? Object.assign(blank(m.id), { last: worst.last, end: worst.end, R: worst.R, L: worst.L, prim: worst.prim }) : blank(m.id);
+    g.early = [].concat(...us.map(x => x.early)).sort((a, b) => a.t - b.t).filter((e, i, a) => !i || a[i - 1].d !== e.d);
+    g.units = us.map(x => x.id);
+    const fb = sore[m.id]; g.sore = worst && fb && fb.t >= worst.last.t ? fb.lv : !worst && fb ? fb.lv : null;
+    finish(g, m.base, now);
+    if (worst) { g.status = worst.status; g.left = worst.left; g.frac = worst.frac; g.doms = worst.doms; }
+    st[m.id] = g;
+  });
+  return { ses, st, su };
 }
 
-/* history for a window: days with work, effective sets, volume per muscle */
-function history(ses, now, days) {
-  const from = days ? now - days * 24 * HR : -Infinity, out = {};
-  MUS.forEach(m => (out[m.id] = { days: new Set(), primDays: new Set(), sets: 0, vol: 0 }));
-  ses.filter(s => s.t >= from && s.t <= now).forEach(s => Object.keys(s.L).forEach(id => {
-    const o = out[id]; if (!o || s.L[id] < 0.4) return;
-    o.days.add(s.d); if (s.prim[id]) o.primDays.add(s.d); o.sets += s.L[id]; o.vol += s.vol[id] || 0;
-  }));
+/* history for a window: days with work, effective sets, volume per group (and per muscle) */
+function history(ses, now, days, units) {
+  const from = days ? now - days * 24 * HR : -Infinity, out = {}, list = units ? UNITS : MUS;
+  list.forEach(m => (out[m.id] = { days: new Set(), primDays: new Set(), sets: 0, vol: 0 }));
+  ses.filter(s => s.t >= from && s.t <= now).forEach(s => {
+    const L = units ? s.U : s.L, P = units ? s.uprim : s.prim, VV = units ? s.uvol : s.vol;
+    Object.keys(L).forEach(id => { const o = out[id]; if (!o || L[id] < 0.4) return; o.days.add(s.d); if (P[id]) o.primDays.add(s.d); o.sets += L[id]; o.vol += VV[id] || 0; });
+  });
   return out;
 }
 
@@ -198,7 +316,7 @@ function planInfo(F) {
 }
 function dayMuscles(day, F) {
   const p = {}, s = {};
-  (day.ex || []).forEach(n => { const m = musclesOf(n, F); m.p.forEach(id => (p[id] = 1)); m.s.forEach(id => { if (!p[id]) s[id] = 1; }); });
+  (day.ex || []).forEach(n => { const m = groupsOf(n, F); m.p.forEach(id => (p[id] = 1)); m.s.forEach(id => { if (!p[id]) s[id] = 1; }); });
   Object.keys(p).forEach(id => delete s[id]);
   return { p: Object.keys(p), s: Object.keys(s) };
 }
@@ -284,6 +402,6 @@ function stamp(S, V, F, H, now) {
   H.forEach((h, i) => { if (h.cal && (V.logs[i] || []).includes(today)) { const key = "h:" + i + ":" + today; if (!S.bodyT[key]) { S.bodyT[key] = now; changed = true; } } });
   return changed;
 }
-G.BODY = { stamp, DEF_PLAN, MUS, BY, EX, SORE, PUSH, PULL, UPPER, LOWER, FRONTCH, BACKCH, musclesOf, sessions, sessionLoad, model, history, planInfo, dayMuscles, figure, isoOf, HR };
+G.BODY = { stamp, DEF_PLAN, UNITS, UBY, GDEF, groupsOf, unitOfMesh, meshKey, MUS, BY, EX, SORE, PUSH, PULL, UPPER, LOWER, FRONTCH, BACKCH, musclesOf, sessions, sessionLoad, model, history, planInfo, dayMuscles, figure, isoOf, HR };
 if (typeof module !== "undefined" && module.exports) module.exports = G.BODY;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -36,7 +36,7 @@ function derive() {
 let D = derive();
 
 /* ---------- UI state ---------- */
-const U = { bmode: "rec", bview: "both", bsel: null, bdate: "", brange: 7, tab: "sys", qseg: "dungeons", hseg: "status", mseg: "fitness", lseg: "log", rweek: 0, open: null, sheet: null, month: td().slice(0, 7), wr: 30, logDays: 14, hit: null };
+const U = { b3d: (() => { try { return localStorage.getItem("body.3d") !== "0"; } catch (e) { return true; } })(), b3dFail: 0, bmode: "rec", bview: "both", bsel: null, bdate: "", brange: 7, tab: "sys", qseg: "dungeons", hseg: "status", mseg: "fitness", lseg: "log", rweek: 0, open: null, sheet: null, month: td().slice(0, 7), wr: 30, logDays: 14, hit: null };
 let Z = 1; try { Z = parseFloat(localStorage.getItem(ZK)) || 1; } catch (e) {}
 function applyZoom() { Z = Math.min(2, Math.max(0.6, Math.round(Z * 10) / 10)); document.documentElement.style.zoom = Z; }
 
@@ -203,9 +203,12 @@ const setTxt = (i, e) => !e ? "" : (H[i].u === "min" ? kgf(Y.parseDecimal(e.v)) 
 const lastSet = (i, before) => { const R = repsOf(i), ds = Object.keys(R).filter(d => (!before || d < before) && R[d] && R[d].v > 0).sort(); return ds.length ? [ds[ds.length - 1], R[ds[ds.length - 1]]] : null; };
 const A = window.A = {
   tab(t) { U.tab = t; U.open = null; U.sheet = null; render(); const m = $("main"); if (m) m.scrollTop = 0; },
-  bSel(id) { U.bsel = U.bsel === id ? null : id; render(); if (U.bsel) setTimeout(() => { const c = document.querySelector(".bmc"); if (c && innerWidth < 900) c.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 30); },
+  bSel(id) { if (!id) { if (U.bsel) { U.bsel = null; render(); } return; } U.bsel = U.bsel === id ? null : id; render(); if (U.bsel && B3D && BODY.UBY[U.bsel] && U.tab === "body") B3D.focus(U.bsel); if (U.bsel) setTimeout(() => { const c = document.querySelector(".bmc"); if (c && innerWidth < 900) c.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 30); },
   bTap(e) { const g = e.target.closest && e.target.closest(".bm"); if (g) A.bSel(g.dataset.m); },
   bView(v) { U.bview = v; render(); },
+  b3d(on) { U.b3d = !!on; if (on) U.b3dFail = 0; try { localStorage.setItem("body.3d", on ? "1" : "0"); } catch (e) {} render(); },
+  b3dView(v) { if (B3D) B3D.view(v); },
+  b3dZoom(f) { if (B3D) B3D.zoom(f); },
   bDate(v) { U.bdate = v && v < td() ? v : ""; render(); },
   bDay(n) { const cur = U.bdate || td(), d = Y.add(cur, n); A.bDate(d >= td() ? "" : d); },
   bSore(id, lv) { act(() => { const a = (S.sore[id] = S.sore[id] || []); a.push({ t: Date.now(), lv }); if (a.length > 60) a.splice(0, a.length - 60); }); },
@@ -945,6 +948,7 @@ const BCOL = { red: "#ff4d5e", orange: "#ff9a3d", yellow: "#ffd84d", ready: "#3d
 const BST = { red: "Recently trained", orange: "Recovering", yellow: "Partially recovered", ready: "Recovered", none: "Not trained recently" };
 const hrs = h => (h >= 48 ? Math.round(h / 24 * 10) / 10 + " d" : Math.max(1, Math.round(h)) + " h").replace(".", (1.5).toLocaleString().charAt(1));
 const whenTxt = ms => new Date(ms).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+const bName = id => (BODY.UBY[id] || BODY.BY[id] || { n: id }).n;
 function bodyNow() { const real = Date.now(); if (!U.bdate || U.bdate >= td()) return real; const [y, m, d] = U.bdate.split("-").map(Number); return Math.min(real, new Date(y, m - 1, d, 21, 0, 0).getTime()); }
 function bodyModel() {
   const F = FT.raw, now = bodyNow();
@@ -952,71 +956,81 @@ function bodyModel() {
   const M = BODY.model(S, V, F, H, now), day = BODY.isoOf(now);
   return { M, F, now, day, todaySes: M.ses.filter(s => s.d === day) };
 }
-function bodyColor(B) {
-  const mode = U.bmode, st = B.M.st;
+/* colour per muscle (units) or per group, for the current mode */
+function bodyColor(B, units) {
+  const mode = U.bmode, st = units ? B.M.su : B.M.st, list = units ? BODY.UNITS : BODY.MUS;
   if (mode === "today") {
-    const p = {}, s = {}; B.todaySes.forEach(x => Object.keys(x.L).forEach(id => { if (x.prim[id]) p[id] = 1; else if (x.L[id] >= 0.4) s[id] = 1; }));
+    const p = {}, s = {}; B.todaySes.forEach(x => { const L = units ? x.U : x.L, P = units ? x.uprim : x.prim; Object.keys(L).forEach(id => { if (P[id]) p[id] = 1; else if (L[id] >= 0.4) s[id] = 1; }); });
     return id => (p[id] ? { c: "#4cb3ff", o: 0.95 } : s[id] ? { c: "#9b7bff", o: 0.6 } : null);
   }
   if (mode === "load") {
-    const H2 = BODY.history(B.M.ses, B.now, U.brange), mx = Math.max(1, ...BODY.MUS.map(m => H2[m.id].sets));
-    return id => { const v = H2[id] ? H2[id].sets : 0; if (v < 0.4) return null; const t = Math.min(1, v / mx);
-      return { c: t > 0.66 ? "#ff6f91" : t > 0.33 ? "#9b7bff" : "#4c8dff", o: 0.45 + 0.5 * t }; };
+    const H2 = BODY.history(B.M.ses, B.now, U.brange, units), mx = Math.max(1, ...list.map(m => H2[m.id].sets));
+    return id => { const v = H2[id] ? H2[id].sets : 0; if (v < 0.4) return null; const t = Math.min(1, v / mx); return { c: t > 0.66 ? "#ff6f91" : t > 0.33 ? "#9b7bff" : "#4c8dff", o: 0.45 + 0.5 * t }; };
   }
-  return id => { const x = st[id]; return x && x.status !== "none" ? { c: BCOL[x.status], o: x.status === "ready" ? 0.6 : 0.92 } : null; };
+  return id => { const x = st[id]; return x && x.status !== "none" ? { c: BCOL[x.status], o: x.status === "ready" ? 0.55 : 0.92 } : null; };
+}
+function timeline(x) {
+  if (!x.last) return "";
+  const prog = x.R ? Math.min(100, Math.max(0, 100 - x.frac * 100)) : 100;
+  return `<div class="brtl"><div class="btl-b"><i style="width:${prog}%"></i></div><div class="btl-r"><span>${fdate(x.last.d, { weekday: "short", day: "numeric", month: "short" })}</span><span>${x.left > 0 ? `≈ ${hrs(x.left)} left · ready ${whenTxt(x.end)}` : "ready"}</span></div></div>`;
 }
 function muscleCard(B, id) {
-  const m = BODY.BY[id], x = B.M.st[id], past = !!U.bdate && U.bdate < td();
-  const today = B.todaySes.filter(s => (s.L[id] || 0) >= 0.4), prim = today.some(s => s.prim[id]);
-  const H7 = BODY.history(B.M.ses, B.now, 7)[id], H30 = BODY.history(B.M.ses, B.now, 30)[id];
-  const exs = x.last ? B.M.ses.filter(s => s.t === x.last.t).flatMap(s => s.info.filter(e => e.p.includes(id) || e.s.includes(id)).map(e => `${esc(e.n)} <small class="muted">${e.sets} ${e.sets === 1 ? "set" : "sets"} · ${e.p.includes(id) ? "primary" : "secondary"}</small>`)) : [];
-  const prog = x.last && x.R ? Math.min(100, Math.max(0, 100 - x.frac * 100)) : 100;
-  const lo = x.R * 0.8, hi = x.R * 1.2;
+  const isU = !!BODY.UBY[id], u = BODY.UBY[id], g = isU ? u.g : id, m = BODY.BY[g], x = isU ? B.M.su[id] : B.M.st[id], gx = B.M.st[g], past = !!U.bdate && U.bdate < td();
+  const L = s => (isU ? s.U : s.L), P = s => (isU ? s.uprim : s.prim);
+  const today = B.todaySes.filter(s => (L(s)[id] || 0) >= 0.4), prim = today.some(s => P(s)[id]);
+  const H7 = BODY.history(B.M.ses, B.now, 7, isU)[id], H30 = BODY.history(B.M.ses, B.now, 30, isU)[id];
+  const exs = x.last ? B.M.ses.filter(s => s.t === x.last.t).flatMap(s => s.info.filter(e => (isU ? e.p.concat(e.s) : e.gp.concat(e.gs)).includes(id)).map(e => `${esc(e.n)} <small class="muted">${e.sets} ${e.sets === 1 ? "set" : "sets"} · ${(isU ? e.p : e.gp).includes(id) ? "primary" : "secondary"}</small>`)) : [];
+  const base = m.base, lo = x.R * 0.8, hi = x.R * 1.2;
+  const parts = !isU ? BODY.UNITS.filter(v => v.g === id) : BODY.UNITS.filter(v => v.g === g && v.id !== id);
+  const partRow = v => { const y = B.M.su[v.id]; return `<button class="bbr" style="--sc:${y.status !== "none" ? BCOL[y.status] : "#3a4266"}" onclick="A.bSel('${v.id}')"><i class="dot"></i><span class="nm">${esc(v.n)}</span><span class="bar"><b style="width:${y.status === "none" ? 0 : y.left > 0 ? Math.max(0, 100 - y.frac * 100) : 100}%"></b></span><span class="tm">${y.status === "none" ? "–" : y.left > 0 ? hrs(y.left) : "ready"}</span></button>`; };
   return `<div class="card bmc" style="--sc:${x.status !== "none" ? BCOL[x.status] : "#5a6388"}">
-    <div class="row"><div class="grow"><div class="bmc-k">${m.deep ? "Deep core muscle" : m.r === "up" ? "Upper body" : m.r === "core" ? "Core" : "Lower body"}</div><h3 class="bmc-n">${esc(m.n)}</h3><div class="muted bmc-l">${esc(m.lat)}</div></div>
-      <span class="bst"><i></i>${BST[x.status]}</span></div>
-    ${x.last ? `<div class="brtl"><div class="btl-b"><i style="width:${prog}%"></i></div><div class="btl-r"><span>${fdate(x.last.d, { weekday: "short", day: "numeric", month: "short" })}</span><span>${x.left > 0 ? `≈ ${hrs(x.left)} left · ready ${whenTxt(x.end)}` : "ready"}</span></div></div>` : ""}
+    <div class="row"><div class="grow"><div class="bmc-k">${isU ? "Muscle · " + esc(m.n) : m.r === "up" ? "Muscle group · upper body" : m.r === "core" ? "Muscle group · core" : "Muscle group · lower body"}</div><h3 class="bmc-n">${esc(isU ? u.n : m.n)}</h3><div class="muted bmc-l">${esc(isU ? u.lat : m.lat)}</div></div>
+      <span class="bst"><i></i>${BST[x.status]}</span></div>${timeline(x)}
     <div class="bkv">
       <div><span>Trained ${past ? "that day" : "today"}</span><b>${today.length ? (prim ? "Yes · primary" : "Yes · secondary") : "No"}</b></div>
-      <div><span>Last session load</span><b>${x.last ? (Math.round(x.last.L * 10) / 10).toLocaleString() + " eff. sets" : "–"}</b></div>
-      <div><span>Estimated recovery</span><b>${x.last ? `${hrs(lo)}–${hrs(hi)}` : `${hrs(m.base * 0.8)}–${hrs(m.base * 1.2)} typical`}</b></div>
+      <div><span>Last session stimulus</span><b>${x.last ? (Math.round(x.last.L * 10) / 10).toLocaleString() + " eff. sets" : "–"}</b></div>
+      <div><span>Estimated recovery</span><b>${x.last ? `${hrs(lo)}–${hrs(hi)}` : `${hrs(base * 0.8)}–${hrs(base * 1.2)} typical`}</b></div>
       <div><span>Remaining</span><b>${x.last ? (x.left > 0 ? "≈ " + hrs(x.left) : "None") : "–"}</b></div>
       <div><span>Soreness likely?</span><b>${x.doms || "–"}</b></div>
       <div><span>Last 7 / 30 days</span><b>${H7.days.size} / ${H30.days.size} days</b></div>
     </div>
     ${exs.length ? `<div class="bex"><span>Last session${x.last ? " · " + esc(x.last.name) : ""}</span>${exs.map(e => `<div>${e}</div>`).join("")}</div>` : ""}
+    ${parts.length ? `<div class="bex"><span>${isU ? "Other muscles in " + esc(m.n) : "Individual muscles"}</span></div><div class="bparts">${parts.map(partRow).join("")}</div>` : ""}
     ${x.early.length ? `<p class="bwarn">Trained again before it had recovered ${x.early.length}× (last ${fdate(x.early[x.early.length - 1].d)}).</p>` : ""}
-    ${past ? "" : `<div class="bsore"><span>How sore is it right now?</span><div class="seg sm">${BODY.SORE.map(o => `<button class="${x.sore === o.k ? "on" : ""}" onclick="A.bSore('${id}',${o.k})">${o.n}</button>`).join("")}</div>
+    ${past ? "" : `<div class="bsore"><span>How sore is your ${esc(m.n.toLowerCase())} right now?</span><div class="seg sm">${BODY.SORE.map(o => `<button class="${gx.sore === o.k ? "on" : ""}" onclick="A.bSore('${g}',${o.k})">${o.n}</button>`).join("")}</div>
       <p class="hint">Soreness adjusts the estimate (very sore stretches it, none shortens it). Soreness and recovery aren't the same thing, and soreness alone says little about growth.</p></div>`}
   </div>`;
 }
 function impactCard(B) {
   const past = !!U.bdate && U.bdate < td(), title = past ? "Muscle impact · " + fdate(B.day, { weekday: "long", day: "numeric", month: "short" }) : "Today's muscle impact";
-  const p = {}, s = {}; B.todaySes.forEach(x => Object.keys(x.L).forEach(id => { if (x.prim[id]) p[id] = 1; else if (x.L[id] >= 0.4) s[id] = 1; }));
+  const p = {}, s = {}; B.todaySes.forEach(x => Object.keys(x.U).forEach(id => { if (x.uprim[id]) p[id] = 1; else if (x.U[id] >= 0.4) s[id] = 1; }));
   Object.keys(p).forEach(id => delete s[id]);
-  const chip = id => `<button class="bchip" style="--sc:${BCOL[B.M.st[id].status] || "#5a6388"}" onclick="A.bSel('${id}')"><i></i>${esc(BODY.BY[id].n)}</button>`;
-  const still = BODY.MUS.filter(m => !p[m.id] && !s[m.id] && ["red", "orange", "yellow"].includes(B.M.st[m.id].status)).sort((a, b) => B.M.st[b.id].left - B.M.st[a.id].left);
-  const need = Object.keys(p).concat(Object.keys(s)).map(id => B.M.st[id]).filter(x => x.last).sort((a, b) => b.left - a.left);
+  const chip = (id, st) => `<button class="bchip" style="--sc:${BCOL[st[id].status] || "#5a6388"}" onclick="A.bSel('${id}')"><i></i>${esc(bName(id))}</button>`;
+  const still = BODY.MUS.filter(m => !B.todaySes.some(x => x.L[m.id] >= 0.4) && ["red", "orange", "yellow"].includes(B.M.st[m.id].status)).sort((a, b) => B.M.st[b.id].left - B.M.st[a.id].left);
   if (!B.todaySes.length) return `<div class="card bimp"><div class="h3">${title}</div><p class="muted" style="margin:4px 0 10px">${past ? "No workout that day." : "Rest day so far. Recovery from earlier sessions:"}</p>
-    ${still.length ? `<div class="bchips">${still.map(m => chip(m.id)).join("")}</div>` : `<p style="margin:0">Every muscle has recovered. Ready for normal training.</p>`}</div>`;
+    ${still.length ? `<div class="bchips">${still.map(m => chip(m.id, B.M.st)).join("")}</div>` : `<p style="margin:0">Every muscle has recovered. Ready for normal training.</p>`}</div>`;
+  const need = Object.keys(p).concat(Object.keys(s)).map(id => B.M.su[id]).filter(x => x.last).sort((a, b) => b.left - a.left);
   return `<div class="card bimp"><div class="h3">${title}</div>
-    <div class="bexl">${B.todaySes.map(x => `<div class="bses"><b>${esc(x.name)}</b> <small class="muted">${x.src}</small>${x.info.map(e => `<div class="bexr"><span>${esc(e.n)}</span><small>${e.sets} ${e.sets === 1 ? "set" : "sets"}</small></div>`).join("")}</div>`).join("")}</div>
-    <div class="blab">Primary muscles</div><div class="bchips">${Object.keys(p).map(chip).join("") || '<span class="muted">–</span>'}</div>
-    ${Object.keys(s).length ? `<div class="blab">Secondary muscles</div><div class="bchips">${Object.keys(s).map(chip).join("")}</div>` : ""}
-    <div class="blab">Recovery needed</div><div class="brec">${need.map(x => `<button onclick="A.bSel('${x.id}')"><span>${esc(BODY.BY[x.id].n)}</span><b>${x.left > 0 ? "≈ " + hrs(x.left) + " · " + whenTxt(x.end) : "ready"}</b></button>`).join("")}</div>
-    ${still.length ? `<div class="blab">Still recovering from earlier workouts</div><div class="bchips">${still.map(m => chip(m.id)).join("")}</div>` : ""}</div>`;
+    <div class="bexl">${B.todaySes.map(x => `<div class="bses"><b>${esc(x.name)}</b> <small class="muted">${x.src}</small>${x.info.map(e => `<div class="bexr"><span>${esc(e.n)}<small class="bexm">${e.p.map(bName).map(esc).join(", ")}</small></span><small>${e.sets} ${e.sets === 1 ? "set" : "sets"}</small></div>`).join("")}</div>`).join("")}</div>
+    <div class="blab">Primary muscles</div><div class="bchips">${Object.keys(p).map(id => chip(id, B.M.su)).join("") || '<span class="muted">–</span>'}</div>
+    ${Object.keys(s).length ? `<div class="blab">Secondary muscles</div><div class="bchips">${Object.keys(s).map(id => chip(id, B.M.su)).join("")}</div>` : ""}
+    <div class="blab">Recovery needed</div><div class="brec">${need.slice(0, 12).map(x => `<button onclick="A.bSel('${x.id}')"><span>${esc(bName(x.id))}</span><b>${x.left > 0 ? "≈ " + hrs(x.left) + " · " + whenTxt(x.end) : "ready"}</b></button>`).join("")}${need.length > 12 ? `<p class="muted" style="margin:6px 0 0;font-size:12.5px">+${need.length - 12} more lightly involved muscles</p>` : ""}</div>
+    ${still.length ? `<div class="blab">Still recovering from earlier workouts</div><div class="bchips">${still.map(m => chip(m.id, B.M.st)).join("")}</div>` : ""}</div>`;
 }
 function planCard(B) {
   const pi = BODY.planInfo(B.F); if (!pi) return "";
-  const nx = pi.P[pi.next], mm = BODY.dayMuscles(nx, B.F), st = B.M.st;
-  const conflicts = mm.p.concat(mm.s).filter(id => ["red", "orange"].includes(st[id].status)).map(id => ({ id, x: st[id], prim: mm.p.includes(id) }));
-  const last = B.M.ses.filter(s => s.src === "Training").slice(-1)[0], overlap = last ? mm.p.filter(id => last.prim[id]) : [];
+  const nx = pi.P[pi.next], su = B.M.su, pu = {}, ps = {};
+  (nx.ex || []).forEach(n => { const m = BODY.musclesOf(n, B.F); m.p.forEach(id => (pu[id] = 1)); m.s.forEach(id => (ps[id] = 1)); });
+  Object.keys(pu).forEach(id => delete ps[id]);
+  const mm = BODY.dayMuscles(nx, B.F), st = B.M.st;
+  const conflicts = Object.keys(pu).concat(Object.keys(ps)).filter(id => ["red", "orange"].includes(su[id].status)).map(id => ({ id, x: su[id], prim: !!pu[id] })).sort((a, b) => b.prim - a.prim || b.x.left - a.x.left);
+  const last = B.M.ses.filter(s => s.src === "Training").slice(-1)[0], overlap = last ? Object.keys(pu).filter(id => last.uprim[id]) : [];
   const after = [1, 2].map(k => pi.P[(pi.next + k) % pi.P.length]).filter(Boolean);
   return `<div class="card bplan"><div class="row"><div class="grow"><div class="bmc-k">Next in your Training plan</div><div class="h3" style="margin:2px 0 0">${esc(nx.n)}</div></div><button class="btn ghost sm" onclick="A.training()">Training ›</button></div>
     <div class="bchips" style="margin-top:10px">${mm.p.map(id => `<button class="bchip" style="--sc:${BCOL[st[id].status] || "#5a6388"}" onclick="A.bSel('${id}')"><i></i>${esc(BODY.BY[id].n)}</button>`).join("")}</div>
-    ${conflicts.length ? `<div class="bconf">${conflicts.map(c => `<div><b>${esc(BODY.BY[c.id].n)}</b> is still ${c.x.status === "red" ? "fresh from training" : "recovering"} (≈ ${hrs(c.x.left)} left) and ${esc(nx.n)} works it as a ${c.prim ? "primary" : "secondary"} muscle.</div>`).join("")}</div>`
+    ${conflicts.length ? `<div class="bconf">${conflicts.slice(0, 5).map(c => `<div><b>${esc(bName(c.id))}</b> is still ${c.x.status === "red" ? "fresh from training" : "recovering"} (≈ ${hrs(c.x.left)} left). ${esc(nx.n)} works it as a ${c.prim ? "primary" : "secondary"} muscle.</div>`).join("")}${conflicts.length > 5 ? `<p class="muted" style="margin:0;font-size:12.5px">+${conflicts.length - 5} more</p>` : ""}</div>`
       : `<p class="bok">No recovery conflicts: the muscles ${esc(nx.n)} trains are ready or nearly ready.</p>`}
-    ${overlap.length ? `<p class="muted" style="margin:8px 0 0;font-size:13px">Overlap with your last workout (${esc(last.name)}): ${overlap.map(id => esc(BODY.BY[id].n)).join(", ")}.</p>` : ""}
+    ${overlap.length ? `<p class="muted" style="margin:8px 0 0;font-size:13px">Overlap with your last workout (${esc(last.name)}): ${overlap.map(bName).map(esc).join(", ")}.</p>` : ""}
     <p class="muted" style="margin:8px 0 0;font-size:12.5px">Then: ${after.map(d => esc(d.n)).join(" → ")}. This only informs you. Your plan isn't changed.</p></div>`;
 }
 function boardCard(B) {
@@ -1027,10 +1041,10 @@ function boardCard(B) {
       <span class="bar"><b style="width:${x.status === "none" ? 0 : x.left > 0 ? pr : 100}%"></b></span><span class="tm">${x.status === "none" ? "–" : x.left > 0 ? hrs(x.left) : "ready"}</span></button>`; }).join("")}</div>`;
 }
 function historyCard(B) {
-  const days = U.brange, Hh = BODY.history(B.M.ses, B.now, days), M = BODY.MUS;
-  const by = k => M.slice().sort((a, b) => Hh[b.id][k] - Hh[a.id][k] || (k === "days" ? Hh[b.id].sets - Hh[a.id].sets : 0));
-  const freq = by("days").filter(m => Hh[m.id].days.size).slice(0, 6), vol = M.slice().sort((a, b) => Hh[b.id].sets - Hh[a.id].sets).filter(m => Hh[m.id].sets >= 0.4).slice(0, 6);
-  const mxD = Math.max(1, ...freq.map(m => Hh[m.id].days.size)), mxS = Math.max(1, ...vol.map(m => Hh[m.id].sets));
+  const days = U.brange, Hh = BODY.history(B.M.ses, B.now, days), Hu = BODY.history(B.M.ses, B.now, days, true), M = BODY.MUS;
+  const freq = M.slice().sort((a, b) => Hh[b.id].days.size - Hh[a.id].days.size || Hh[b.id].sets - Hh[a.id].sets).filter(m => Hh[m.id].days.size).slice(0, 6);
+  const vol = BODY.UNITS.slice().sort((a, b) => Hu[b.id].sets - Hu[a.id].sets).filter(m => Hu[m.id].sets >= 0.4).slice(0, 8);
+  const mxD = Math.max(1, ...freq.map(m => Hh[m.id].days.size)), mxS = Math.max(1, ...vol.map(m => Hu[m.id].sets));
   const neg = M.filter(m => !m.deep && !Hh[m.id].primDays.size);
   const sum = ids => ids.reduce((a, id) => a + Hh[id].sets, 0);
   const bal = (a, b, la, lb) => { const x = sum(a), y = sum(b), t = x + y, r = t ? x / t : 0.5, ok = t && x / Math.max(0.1, y) >= 0.67 && x / Math.max(0.1, y) <= 1.5;
@@ -1038,39 +1052,60 @@ function historyCard(B) {
   const early = M.map(m => ({ m, n: B.M.st[m.id].early.filter(e => !days || e.t >= B.now - days * 24 * BODY.HR).length })).filter(e => e.n).sort((a, b) => b.n - a.n);
   const sessN = B.M.ses.filter(s => !days || s.t >= B.now - days * 24 * BODY.HR).length;
   return `<div class="card bhist"><div class="row"><div class="h3 grow">Training history</div><div class="seg sm">${[[7, "7 days"], [30, "30 days"], [0, "All time"]].map(([v, l]) => `<button class="${U.brange === v ? "on" : ""}" onclick="A.seg('brange',${v})">${l}</button>`).join("")}</div></div>
-    <p class="muted" style="margin:4px 0 12px;font-size:13px">${sessN} ${sessN === 1 ? "session" : "sessions"} · load in effective sets (primary 1, secondary ½)</p>
+    <p class="muted" style="margin:4px 0 12px;font-size:13px">${sessN} ${sessN === 1 ? "session" : "sessions"} · stimulus in effective sets (primary 1, secondary ½)</p>
     <div class="bh2"><div><div class="blab">Most frequently trained</div>${freq.map(m => `<div class="bhr"><span>${esc(m.n)}</span><i><b style="width:${Hh[m.id].days.size / mxD * 100}%"></b></i><em>${Hh[m.id].days.size}d</em></div>`).join("") || '<p class="muted">No workouts in this period.</p>'}</div>
-      <div><div class="blab">Most training volume</div>${vol.map(m => `<div class="bhr"><span>${esc(m.n)}</span><i><b style="width:${Hh[m.id].sets / mxS * 100}%;background:linear-gradient(90deg,#9b7bff,#ff6f91)"></b></i><em>${Math.round(Hh[m.id].sets)}</em></div>`).join("")}</div></div>
+      <div><div class="blab">Most workload · individual muscles</div>${vol.map(m => `<button class="bhr" onclick="A.bSel('${m.id}')"><span>${esc(m.n)}</span><i><b style="width:${Hu[m.id].sets / mxS * 100}%;background:linear-gradient(90deg,#9b7bff,#ff6f91)"></b></i><em>${Math.round(Hu[m.id].sets)}</em></button>`).join("")}</div></div>
     <div class="blab">Balance</div>${bal(BODY.PUSH, BODY.PULL, "Push", "Pull")}${bal(BODY.UPPER, BODY.LOWER, "Upper", "Lower")}${bal(BODY.FRONTCH, BODY.BACKCH, "Front", "Back")}
     <div class="blab">Possibly neglected${days ? "" : " (never a primary muscle)"}</div>${neg.length ? `<div class="bchips">${neg.map(m => `<button class="bchip" style="--sc:#5a6388" onclick="A.bSel('${m.id}')"><i></i>${esc(m.n)}</button>`).join("")}</div>` : '<p class="bok" style="margin:0">Every major muscle was trained as a primary muscle.</p>'}
     ${early.length ? `<div class="blab">Trained again before recovered</div><p class="muted" style="margin:0;font-size:13.5px">${early.map(e => `${esc(e.m.n)} ${e.n}×`).join(" · ")}</p>` : ""}</div>`;
 }
+let B3D = null, B3Dp = null; /* the 3D module, loaded on first use */
+const use3d = () => U.b3d && !U.b3dFail && (window.WebGLRenderingContext !== undefined);
+function after3d(B) {
+  const host = $("b3d");
+  if (!host) { if (B3D) B3D.detach(); return; }
+  const go = () => {
+    B3D.attach(host, { onPick: id => A.bSel(id), onFail: () => { U.b3dFail = 1; render(); } });
+    const fn = bodyColor(B, true), map = {}; BODY.UNITS.forEach(u => { const k = fn(u.id); if (k) map[u.id] = k; });
+    B3D.setColors(map, U.bsel);
+  };
+  if (B3D) go();
+  else { if (!B3Dp) B3Dp = import("./anatomy3d.js").then(m => { if (!m.supported()) throw new Error("no webgl"); B3D = m; }).catch(() => { U.b3dFail = 1; render(); }); B3Dp.then(() => { if (B3D && $("b3d")) after3d(bodyModel()); }); }
+}
+let lastBody = null;
 function viewBody() {
-  const B = bodyModel(), fn = bodyColor(B), sel = U.bsel, both = U.bview === "both";
-  const fig = v => `<div class="bfw ${v}" onclick="A.bTap(event)">${BODY.figure(v, fn, sel, v === "f" ? "Front view" : "Back view")}<span class="bfl">${v === "f" ? "Front" : "Back"}</span></div>`;
+  const B = bodyModel(); lastBody = B; const fn = bodyColor(B, false), sel = U.bsel, selG = sel && BODY.UBY[sel] ? BODY.UBY[sel].g : sel, both = U.bview === "both", d3 = use3d();
+  const fig = v => `<div class="bfw ${v}" onclick="A.bTap(event)">${BODY.figure(v, fn, selG, v === "f" ? "Front view" : "Back view")}<span class="bfl">${v === "f" ? "Front" : "Back"}</span></div>`;
   const legend = U.bmode === "today" ? `<span><i style="background:#4cb3ff"></i>Primary</span><span><i style="background:#9b7bff;opacity:.7"></i>Secondary</span>`
     : U.bmode === "load" ? `<span><i style="background:#4c8dff"></i>Low</span><span><i style="background:#9b7bff"></i>Medium</span><span><i style="background:#ff6f91"></i>High</span><span class="muted">${U.brange ? U.brange + " days" : "all time"}</span>`
     : `<span><i style="background:${BCOL.red}"></i>Recently trained</span><span><i style="background:${BCOL.orange}"></i>Recovering</span><span><i style="background:${BCOL.yellow}"></i>Partly recovered</span><span><i style="background:${BCOL.ready}"></i>Ready</span>`;
   const isToday = !U.bdate || U.bdate >= td(), dl = isToday ? "Now" : fdate(U.bdate, { weekday: "short", day: "numeric", month: "short" });
+  const stage = d3 ? `<div class="b3d" id="b3d"><div class="b3d-stage"></div><div class="b3d-status" hidden></div>
+      <div class="b3d-ctl">${[["front", "Front"], ["back", "Back"], ["left", "Left"], ["right", "Right"]].map(([k, l]) => `<button onclick="A.b3dView('${k}')">${l}</button>`).join("")}<button onclick="A.b3dZoom(0.8)" aria-label="Zoom in">+</button><button onclick="A.b3dZoom(1.25)" aria-label="Zoom out">−</button></div>
+      <p class="b3d-hint">Drag to rotate · pinch to zoom · tap a muscle</p></div>`
+    : `<div class="bviews seg sm">${[["both", "Front & back"], ["f", "Front"], ["b", "Back"]].map(([k, l]) => `<button class="${U.bview === k ? "on" : ""}" onclick="A.bView('${k}')">${l}</button>`).join("")}</div>
+      <div class="bfigs ${both ? "both" : "one"}">${both ? fig("f") + fig("b") : `<div class="bflip ${U.bview === "b" ? "back" : ""}">${fig("f")}${fig("b")}</div>`}</div>`;
   return `<div class="wrap bodyv" style="max-width:1100px"><h1>Body</h1><p class="sub">Muscle recovery from your Training workouts and Evening quests.</p>
     <div class="btop"><div class="seg">${[["rec", "Recovery"], ["today", isToday ? "Today" : "That day"], ["load", "Load"]].map(([k, l]) => `<button class="${U.bmode === k ? "on" : ""}" onclick="A.seg('bmode','${k}')">${l}</button>`).join("")}</div>
       <div class="bdate"><button onclick="A.bDay(-1)" aria-label="Previous day">‹</button><label><span>${dl}</span><input type="date" value="${isToday ? td() : U.bdate}" max="${td()}" onchange="A.bDate(this.value)" aria-label="Show a date"></label><button onclick="A.bDay(1)" ${isToday ? "disabled" : ""} aria-label="Next day">›</button>${isToday ? "" : `<button class="bnow" onclick="A.bDate('')">Now</button>`}</div></div>
-    <div class="bgrid"><div class="card bstage">
-      <div class="bviews seg sm">${[["both", "Front & back"], ["f", "Front"], ["b", "Back"]].map(([k, l]) => `<button class="${U.bview === k ? "on" : ""}" onclick="A.bView('${k}')">${l}</button>`).join("")}</div>
-      <div class="bfigs ${both ? "both" : "one"}">${both ? fig("f") + fig("b") : `<div class="bflip ${U.bview === "b" ? "back" : ""}">${fig("f")}${fig("b")}</div>`}</div>
-      <div class="blegend">${legend}</div><p class="hint" style="margin:6px 0 0">Tap a muscle for its details.</p></div>
-      <div class="bside">${sel ? muscleCard(B, sel) : ""}${impactCard(B)}</div></div>
+    <div class="bgrid"><div class="card bstage ${d3 ? "is3d" : ""}">
+      <div class="bmode3"><button class="${d3 ? "on" : ""}" onclick="A.b3d(1)">3D anatomy</button><button class="${d3 ? "" : "on"}" onclick="A.b3d(0)">2D map</button></div>
+      ${stage}
+      <div class="blegend">${legend}</div>${U.b3dFail ? `<p class="hint" style="margin:6px 0 0">3D isn't available on this device, so the 2D map is shown.</p>` : ""}</div>
+      <div class="bside">${sel ? muscleCard(B, sel) : `<div class="card bhintc"><p class="muted" style="margin:0">Tap any muscle${d3 ? " on the model" : ""} to see its recovery, stimulus and history.</p></div>`}${impactCard(B)}</div></div>
     <div class="bgrid2">${planCard(B)}${boardCard(B)}</div>
     ${historyCard(B)}
-    <p class="hint" style="text-align:left;margin:4px 2px 0">Estimates from exercises, sets, reps, muscle involvement, earlier sessions and your soreness feedback. Workouts count from when the System first sees them (earlier days: 18:00; Evening quests: 21:00). Information only, not medical advice.</p></div>`;
+    <p class="hint" style="text-align:left;margin:4px 2px 0">Estimates from exercises, sets, reps, muscle involvement, earlier sessions and your soreness feedback. Workouts count from when the System first sees them (earlier days: 18:00; Evening quests: 21:00). Information only, not medical advice.</p>
+    ${d3 ? `<p class="hint b3d-credit">3D anatomy: BodyParts3D © DBCLS (CC BY-SA 2.1 JP) and Z-Anatomy by Gauthier Kervyn (CC BY-SA 4.0), via Kinetic Atlas, unmodified. Head scan: Lee Perry-Smith (CC BY 3.0). Rendering: three.js (MIT). <a href="anatomy/ATTRIBUTION.md" target="_blank" rel="noopener">Licences</a></p>` : ""}</div>`;
 }
 
 /* read-only handle for automated tests */
-window.SYSDBG = { bodyModel: () => bodyModel(), U };
+window.SYSDBG = { bodyModel: () => bodyModel(), U, b3d: () => B3D };
 function render() {
   $("nav").innerHTML = TABS.map(([k, l]) => `<button class="${U.tab === k ? "on" : ""}" onclick="A.tab('${k}')" aria-label="${l}">${ICONS[k]}<span>${l}</span></button>`).join("");
   const v = { sys: viewSystem, quests: viewQuests, hunt: viewHunt, hunter: viewHunter, body: viewBody, more: viewMore }[U.tab];
   $("main").innerHTML = v();
+  if (U.tab === "body" && use3d()) after3d(lastBody); else if (B3D) B3D.detach();
   if (U.tab === "quests" && U.qseg === "dungeons" && $("cb-h")) A.cbPreview();
   const sh = $("sheet");
   if (U.open !== null || U.sheet) {
