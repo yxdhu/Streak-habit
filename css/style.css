@@ -780,3 +780,5 @@ button.bhr{width:100%;text-align:left}
 .st-add input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
 .ow .st-txt{width:100%;font:13px/1.45 var(--fb);margin:10px 0}
 .st-th{line-height:0}.st-i{align-self:start}
+.dg-h .q-em{width:64px;height:64px;border-radius:14px;padding:0;overflow:hidden;border:1px solid var(--line2)}
+.dg-h .q-em .emb{width:64px!important;height:64px!important}

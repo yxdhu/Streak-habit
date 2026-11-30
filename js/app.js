@@ -245,6 +245,11 @@ const A = window.A = {
   target(i, d) { act(() => { S.targets[i] = Math.min(7, Math.max(1, Y.targetOf(S, i) + d)); }); },
   openH(i) { U.open = i; U.sheet = null; U.month = td().slice(0, 7); render(); },
   openM(i) { U.open = null; U.sheet = "m" + i; render(); },
+  openB(k) {
+    if (k === "abyss") { const i = W.M.findIndex(x => x.slug === "kapnomora"); if (i >= 0) return A.openM(i); }
+    if (!(window.BOSSLORE && BOSSLORE[k])) return;
+    U.open = null; U.sheet = "g:" + k; render();
+  },
   /* artwork studio: copy a prompt, add or remove a painting for one stage */
   studio(i, open) { U.studio = open ? i : null; },
   artCopy(i, k, mode) {
@@ -503,10 +508,11 @@ function viewQuests() {
   } else body = viewDungeons();
   return `<div class="wrap"><h1>Quest Journal</h1><p class="sub">Every reward comes from something you did in real life.</p>${seg}${body}</div>`;
 }
+const BOSSSLUG = { discipline: "mellonax", forest: "asthenos", library: "agnoon", abyss: "kapnomora", fortress: "sideros", labyrinth: "skiaklon" };
 function hpBar(dmg, hp) { const left = Math.max(0, hp - dmg); return `<div class="hp"><i style="width:${pct(left, hp)}%"></i><span>${left}/${hp} HP</span></div>`; }
 function viewDungeons() {
   const r = D.hab[FIT], ironDone = r.week >= r.target;
-  const iron = `<div class="qc boss"><div class="dg-h">${ART.emblem({ form: "golem", hue: 220, stage: 2, rank: "B", size: 52, slain: ironDone })}<div class="grow"><div class="qc-h"><b>Weekly boss · The Iron Warden</b><span class="xp">+${Y.WEEKLY_XP} XP</span></div>
+  const iron = `<div class="qc boss"><div class="dg-h"><button class="q-em" onclick="A.openB('iron')" aria-label="Open the Iron Warden's card">${ART.emblem({ form: "golem", hue: 220, stage: 0, rank: "B", size: 64, slain: ironDone, slug: "phylax" })}</button><div class="grow"><div class="qc-h"><b>Weekly boss · The Iron Warden</b><span class="xp">+${Y.WEEKLY_XP} XP</span></div>
     <p>Each Training workout or Fitness quest this week deals one blow. Rest days never hurt you.</p></div></div>${hpBar(Math.min(r.week, r.target), r.target)}
     <div class="qc-f"><span>${ironDone ? "Defeated this week" : `${r.target - r.week} more ${r.target - r.week === 1 ? "workout" : "workouts"} this week`}</span><span>resets Monday</span></div></div>`;
   const active = D.dungeons.filter(x => x.status === "active"), busy = new Set(active.map(x => x.run.k));
@@ -514,14 +520,14 @@ function viewDungeons() {
   const dCard = x => {
     const fl = x.floors.map(f => `<div class="fl ${f.state}"><div class="fl-h"><i>${f.state === "cleared" ? "✓" : f.state === "active" ? "▸" : "·"}</i><b>${esc(f.fl.n)}</b>${f.state === "cleared" ? `<small>${fdate(f.date)}</small>` : ""}</div>
       ${f.state === "active" ? (f.fl.boss ? hpBar(f.objs.reduce((s, o) => s + o.prog, 0), f.objs.reduce((s, o) => s + o.need, 0)) : "") + f.objs.map(o => `<div class="obj"><div><span>${esc(o.n)}</span><span class="f">${o.prog}/${o.need}</span></div>${bar(o.prog, o.need, "thin")}</div>`).join("") : ""}</div>`).join("");
-    return `<div class="qc dun"><div class="dg-h">${ART.emblem({ form: x.def.f, hue: x.def.h, stage: 3, rank: "Boss", size: 52, slain: x.status === "cleared" })}<div class="grow"><div class="qc-h"><b>${esc(x.def.n)}</b><span class="xp">+${x.def.xp} XP</span></div><p>${esc(x.def.d)}</p></div></div>
+    return `<div class="qc dun"><div class="dg-h"><button class="q-em" onclick="A.openB('${x.def.k}')" aria-label="Open the boss card: ${esc(x.def.boss)}">${ART.emblem({ form: x.def.f, hue: x.def.h, stage: BOSSSLUG[x.def.k] === "kapnomora" ? 3 : 0, rank: "Boss", size: 64, slain: x.status === "cleared", slug: BOSSSLUG[x.def.k] })}</button><div class="grow"><div class="qc-h"><b>${esc(x.def.n)}</b><span class="xp">+${x.def.xp} XP</span></div><p>${esc(x.def.d)}</p></div></div>
       ${fl}<div class="qc-f"><span>${x.status === "cleared" ? `Cleared ${fdate(x.cleared)} · ${esc(x.def.boss)} defeated` : x.status === "abandoned" ? `Left ${fdate(x.run.ab)}` : `Entered ${fdate(x.run.s)} · no time limit`}</span>
       ${x.status === "active" ? `<button class="btn danger sm" onclick="A.leaveDungeon('${x.run.id}')">Leave</button>` : ""}</div></div>`;
   };
   return `${iron}
     ${active.length ? `<div class="h2">Inside the gates</div>${active.map(dCard).join("")}` : ""}
     <div class="h2">Dungeon entrances</div>
-    <div class="gridc">${W.DUN.map(d => `<div class="qc"><div class="dg-h">${ART.emblem({ form: d.f, hue: d.h, stage: 3, rank: "Boss", size: 44 })}<div class="grow"><div class="qc-h"><b>${d.n}</b></div><p>${d.d}</p></div></div>
+    <div class="gridc">${W.DUN.map(d => `<div class="qc"><div class="dg-h"><button class="q-em" onclick="A.openB('${d.k}')" aria-label="Open the boss card: ${esc(d.boss)}">${ART.emblem({ form: d.f, hue: d.h, stage: BOSSSLUG[d.k] === "kapnomora" ? 3 : 0, rank: "Boss", size: 64, slug: BOSSSLUG[d.k] })}</button><div class="grow"><div class="qc-h"><b>${d.n}</b></div><p>${d.d}</p></div></div>
       <div class="qc-f"><span>${d.floors.length} floors · boss: ${d.boss} · +${d.xp} XP</span></div>
       <div style="margin-top:10px">${busy.has(d.k) ? `<span class="tag active">Inside</span>` : `<button class="btn sm" onclick="A.startDungeon('${d.k}')">Enter</button>`}</div></div>`).join("")}</div>
     <div class="h2">Timed trials</div>${viewBosses()}
@@ -617,6 +623,40 @@ function studio(i) {
     <p><b>3.</b> For stages 1 to 3, attach your previous stage's painting in the generator and use <b>Evolve prompt</b>, so it stays the same creature as it grows stronger.</p>
     <p class="muted">Paintings are cropped to a square and kept on this device, apart from your habit history.</p></div>
     ${[0, 1, 2, 3].map(row).join("")}</details>`;
+}
+function bossSheet(k) {
+  const B = BOSSLORE[k], def = k === "iron" ? null : W.DUN.find(d => d.k === k);
+  const sec = (h, body, cls) => `<section class="bx-s ${cls || ""}"><h3>${h}</h3>${body}</section>`, P = x => `<p>${esc(x)}</p>`;
+  let meter = "", stats = "";
+  if (k === "iron") {
+    const r = D.hab[FIT], done = r.week >= r.target, left = Math.max(0, r.target - r.week);
+    meter = `<section class="bx-power"><div class="bx-ph"><span>Its strength</span><b>${done ? "Defeated this week" : left + " blows to go"}</b></div>
+      <div class="bx-meter"><i style="width:${Math.max(3, 100 - pct(Math.min(r.week, r.target), r.target))}%"></i></div>
+      <p>Each Training workout or Fitness quest this week deals one blow. Rest days never hurt you. He stands up again every Monday.</p>
+      <div class="bx-stats"><div><b>${Math.min(r.week, r.target)}</b><span>blows this week</span></div><div><b>${r.target}</b><span>weekly target</span></div><div><b>+${Y.WEEKLY_XP}</b><span>XP when it falls</span></div></div></section>`;
+  } else {
+    const runs = D.dungeons.filter(x => x.def.k === k), act = runs.find(x => x.status === "active"), won = runs.filter(x => x.status === "cleared").length;
+    const cur = act || runs[runs.length - 1], cleared = cur ? cur.floors.filter(f => f.state === "cleared").length : 0, n = def.floors.length;
+    meter = `<section class="bx-power"><div class="bx-ph"><span>Its dungeon</span><b>${act ? "You are inside" : won ? "Defeated " + won + (won === 1 ? " time" : " times") : "Not yet entered"}</b></div>
+      <div class="bx-meter"><i style="width:${act ? Math.max(3, 100 - Math.round(cleared / n * 100)) : 100}%"></i></div>
+      <p>${esc(def.d)}</p>
+      <div class="bx-stats"><div><b>${act ? cleared : won ? n : 0}/${n}</b><span>floors cleared</span></div><div><b>${won}</b><span>times defeated</span></div><div><b>+${def.xp}</b><span>XP when it falls</span></div></div>
+      ${act ? "" : `<p class="bx-today"><button class="btn sm" onclick="A.closeSheet();A.startDungeon('${k}')">Enter ${esc(def.n.replace(/^The /, "The "))}</button></p>`}</section>`;
+  }
+  const floors = def ? sec("How to Reach It", `<div class="bx-log" style="display:block">${def.floors.map(f => `<div style="display:block;margin:6px 0"><b>${esc(f.n)}</b><br><small class="muted">${f.obj.map(o => esc(o.n) + " × " + o.need).join(" · ")}</small></div>`).join("")}</div>`) : "";
+  return `<article class="bx vice boss" role="dialog" aria-modal="true" aria-label="${esc(B.n)}" style="--mh:${B.h};--me:${B.e}">
+    <button class="bx-x" onclick="A.closeSheet()" aria-label="Close the bestiary">✕</button><div class="bx-scroll">
+    <header class="bx-hero"><div class="bx-art painted">${ART.emblem({ slug: B.slug, stage: 0, size: 520, hero: 1, rank: B.r, form: "golem", hue: B.h })}</div>
+      <div class="bx-plate"><div class="bx-kick">Guardian of the Gates · ${esc(B.cls.split(" · ").pop())} · ${B.r}-Rank</div>
+        <h1 class="bx-name">${esc(B.n)}</h1><div class="bx-title">${esc(B.t)} · Final Boss</div>
+        <div class="bx-vice"><span>Known as</span><b>${esc(B.boss)}</b></div></div></header>
+    ${meter}${ORN}
+    ${sec("The Legend", `<p class="bx-drop">${esc(B.look)}</p>${P(B.anatomy)}`)}
+    ${sec("Its Meaning", P(B.sym))}${sec("Origin", P(B.origin))}${sec("Nature", P(B.nature))}
+    ${sec("The Tale", B.story.map(P).join(""))}
+    ${sec("Its Hold on You", P(B.hold))}${floors}
+    ${sec("Counter-Spell", P(B.rite), "bx-rite")}${sec("When It Falls", P(B.fall), "bx-win")}
+    <button class="btn ghost bx-close" onclick="A.closeSheet()">Close the bestiary</button></div></article>`;
 }
 function monsterSheet(i) {
   const m = mon(i), r = D.hab[i], L = W.M[i], evo = m.evo, q = r.t === "q", v = L.kind === "vice", MY = window.MYTHOS;
@@ -1192,11 +1232,11 @@ function render() {
   if (U.tab === "quests" && U.qseg === "dungeons" && $("cb-h")) A.cbPreview();
   const sh = $("sheet");
   if (U.open !== null || U.sheet) {
-    const isM = U.open === null && U.sheet && U.sheet[0] === "m", kind = isM ? U.sheet : U.open !== null ? "h" + U.open : U.sheet;
+    const isG = U.open === null && U.sheet && U.sheet.slice(0, 2) === "g:", isM = U.open === null && U.sheet && U.sheet[0] === "m" || isG, kind = isM ? U.sheet : U.open !== null ? "h" + U.open : U.sheet;
     const scroller = () => (sh.classList.contains("beast") ? sh.querySelector(".bx-scroll") : sh) || sh;
     const y = sh.hidden || sh.dataset.k !== kind ? 0 : scroller().scrollTop; sh.hidden = false; sh.dataset.k = kind;
     sh.classList.remove("out"); sh.classList.toggle("beast", !!isM);
-    sh.innerHTML = U.open !== null ? detail() : U.sheet === "edit" ? editor() : U.sheet === "titles" ? titleSheet() : isM ? monsterSheet(+U.sheet.slice(1)) : "";
+    sh.innerHTML = U.open !== null ? detail() : U.sheet === "edit" ? editor() : U.sheet === "titles" ? titleSheet() : isG ? bossSheet(U.sheet.slice(2)) : isM ? monsterSheet(+U.sheet.slice(1)) : "";
     scroller().scrollTop = y;
     document.body.classList.add("modal-open");
   } else { sh.hidden = true; sh.innerHTML = ""; sh.classList.remove("beast", "out"); sh.dataset.k = ""; document.body.classList.remove("modal-open"); }

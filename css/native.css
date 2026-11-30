@@ -45,3 +45,7 @@ html.native .b3d-credit a,html.native .hint a{display:inline-block;padding:8px 2
 html.native .sw{margin:7px 0}
 html.native .bmode3 button{min-height:40px;padding-left:14px;padding-right:14px}
 html.native .st-title{min-height:44px;display:flex;align-items:center}
+
+/* status bar scrim: scrolling content never shows through behind the clock and Dynamic Island */
+html.native body::before{content:"";position:fixed;z-index:45;top:0;left:0;right:0;height:var(--sat);pointer-events:none;
+  background:linear-gradient(#05070f,rgba(5,7,15,.94));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
