@@ -4,11 +4,13 @@
    Missing stages fall back to the nearest lower stage you have. See docs/CREATURE-ART.md. */
 window.CREATURE_ART_EXT = "webp";
 window.CREATURE_ART = {
+  chaitarion: [0, 1, 2, 3],
   charyx: [0, 1, 2, 3],
   chelonar: [0, 1, 2, 3],
   chrysomas: [0, 1, 2, 3],
   gastrimargos: [0, 1, 2, 3],
   helioktys: [0, 1, 2, 3],
+  hierax: [0, 1, 2, 3],
   hodoporos: [0, 1, 2, 3],
   ischyros: [0, 1, 2, 3],
   kapnomora: [0, 1, 2, 3],
