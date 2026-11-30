@@ -5,7 +5,7 @@ html.native input,html.native textarea,html.native select{-webkit-user-select:te
 html.native{--navh:49px}
 
 /* tab bar: the standard 49 pt bar, with the home-indicator inset below it and nothing else */
-html.native nav{gap:0;padding:0 var(--sar) var(--sab) var(--sal);border-top:.5px solid rgba(120,160,255,.28);background:rgba(6,10,24,.9)}
+html.native nav{gap:0;padding:0 var(--sar) calc(var(--sab) * .45) var(--sal);border-top:.5px solid rgba(120,160,255,.28);background:rgba(6,10,24,.9)}
 html.native nav button{height:49px;max-width:none;border-radius:0;gap:3px;padding-top:2px;background:none!important;font-size:10px;letter-spacing:.2px}
 html.native nav button.on{color:var(--cyan)}
 html.native nav svg{width:24px;height:24px}
