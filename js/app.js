@@ -508,6 +508,7 @@ function viewQuests() {
   } else body = viewDungeons();
   return `<div class="wrap"><h1>Quest Journal</h1><p class="sub">Every reward comes from something you did in real life.</p>${seg}${body}</div>`;
 }
+const TRIALSLUG = { discipline: "charybdis", body: "polyphemos", mind: "proteus", future: "lotophagos" };
 const BOSSSLUG = { discipline: "mellonax", forest: "asthenos", library: "agnoon", abyss: "kapnomora", fortress: "sideros", labyrinth: "skiaklon" };
 function hpBar(dmg, hp) { const left = Math.max(0, hp - dmg); return `<div class="hp"><i style="width:${pct(left, hp)}%"></i><span>${left}/${hp} HP</span></div>`; }
 function viewDungeons() {
@@ -537,8 +538,8 @@ function bossCard(x) {
   const obj = x.objs.map(o => `<div class="obj"><div><span>${esc(o.n)}</span><span class="f">${o.prog}/${o.need}</span></div>${bar(o.prog, o.need, x.status === "won" ? "ok" : "")}</div>`).join("");
   const info = x.status === "active" ? `Day ${x.day} of ${x.def.days} · ${x.daysLeft} ${x.daysLeft === 1 ? "day" : "days"} left`
     : x.status === "won" ? `Defeated ${fdate(x.won)}` : x.status === "failed" ? `Ended ${fdate(x.end)}` : `Abandoned ${fdate(x.b.ab)}`;
-  return `<div class="qc boss"><div class="qc-h"><b>${esc(x.def.n)}</b><span class="tag ${x.status}">${x.status === "active" ? "In battle" : x.status === "won" ? "Defeated" : x.status === "failed" ? "Not cleared" : "Abandoned"}</span></div>
-    <p>${esc(x.def.d)}</p>${obj}<div class="qc-f"><span>${info}</span><span class="xp">+${x.def.xp} XP</span></div>
+  return `<div class="qc boss"><div class="dg-h"><button class="q-em" onclick="A.openB('t-${x.def.k}')" aria-label="Open the beast card for ${esc(x.def.n)}">${ART.emblem({ slug: TRIALSLUG[x.def.k], stage: 0, size: 64, form: "golem" })}</button><div class="grow"><div class="qc-h"><b>${esc(x.def.n)}</b><span class="tag ${x.status}">${x.status === "active" ? "In battle" : x.status === "won" ? "Defeated" : x.status === "failed" ? "Not cleared" : "Abandoned"}</span></div>
+    <p>${esc(x.def.d)}</p></div></div>${obj}<div class="qc-f"><span>${info}</span><span class="xp">+${x.def.xp} XP</span></div>
     ${x.status === "active" ? `<div style="margin-top:10px;text-align:right"><button class="btn danger sm" onclick="A.abandon('${x.b.id}')">Abandon</button></div>` : ""}</div>`;
 }
 function viewBosses() {
@@ -547,7 +548,7 @@ function viewBosses() {
   const opts = H.map((h, i) => (Y.hidden(S, i) ? "" : `<option value="${i}">${esc(h.n)}${Y.typeOf(S, i) === "q" ? " (clean days)" : ""}</option>`)).join("");
   return `<p class="sub">Trials run on a deadline. Training goals never ask for more than 6 sessions a week.</p>
     ${active.map(bossCard).join("")}
-    ${Y.BOSS.filter(b => !busy.has(b.k)).map(b => `<div class="qc"><div class="qc-h"><b>${b.n}</b><span class="xp">+${b.xp} XP</span></div><p>${b.d}</p>
+    ${Y.BOSS.filter(b => !busy.has(b.k)).map(b => `<div class="qc"><div class="dg-h"><button class="q-em" onclick="A.openB('t-${b.k}')" aria-label="Open the beast card for ${esc(b.n)}">${ART.emblem({ slug: TRIALSLUG[b.k], stage: 0, size: 64, form: "golem" })}</button><div class="grow"><div class="qc-h"><b>${b.n}</b><span class="xp">+${b.xp} XP</span></div><p>${b.d}</p></div></div>
       <div class="qc-f"><span>${b.days} days · ${b.obj.map(o => o.need + " " + o.n.toLowerCase()).join(" · ")}</span></div>
       <div style="margin-top:10px"><button class="btn sm" onclick="A.startBoss('${b.k}')">Start today</button></div></div>`).join("")}
     <details class="card"><summary class="f">Create your own trial</summary><label class="lb" for="cb-name">Name</label><input class="in" id="cb-name" style="width:100%" maxlength="40" placeholder="e.g. The Early Riser">
@@ -625,7 +626,7 @@ function studio(i) {
     ${[0, 1, 2, 3].map(row).join("")}</details>`;
 }
 function bossSheet(k) {
-  const B = BOSSLORE[k], def = k === "iron" ? null : W.DUN.find(d => d.k === k);
+  const B = BOSSLORE[k], tr = B.trial ? Y.BOSS.find(b => b.k === B.trial) : null, def = k === "iron" || tr ? null : W.DUN.find(d => d.k === k);
   const sec = (h, body, cls) => `<section class="bx-s ${cls || ""}"><h3>${h}</h3>${body}</section>`, P = x => `<p>${esc(x)}</p>`;
   let meter = "", stats = "";
   if (k === "iron") {
@@ -634,6 +635,14 @@ function bossSheet(k) {
       <div class="bx-meter"><i style="width:${Math.max(3, 100 - pct(Math.min(r.week, r.target), r.target))}%"></i></div>
       <p>Each Training workout or Fitness quest this week deals one blow. Rest days never hurt you. He stands up again every Monday.</p>
       <div class="bx-stats"><div><b>${Math.min(r.week, r.target)}</b><span>blows this week</span></div><div><b>${r.target}</b><span>weekly target</span></div><div><b>+${Y.WEEKLY_XP}</b><span>XP when it falls</span></div></div></section>`;
+  } else if (tr) {
+    const runs = D.bosses.filter(x => x.b.k === tr.k), act = runs.find(x => x.status === "active"), won = runs.filter(x => x.status === "won").length;
+    const tot = act ? act.objs.reduce((s, o) => s + o.need, 0) : 0, got = act ? act.objs.reduce((s, o) => s + Math.min(o.prog, o.need), 0) : 0;
+    meter = `<section class="bx-power"><div class="bx-ph"><span>Its trial</span><b>${act ? "Day " + act.day + " of " + tr.days : won ? "Defeated " + won + (won === 1 ? " time" : " times") : "Not yet begun"}</b></div>
+      <div class="bx-meter"><i style="width:${act ? Math.max(3, 100 - pct(got, tot)) : 100}%"></i></div>
+      <p>${esc(tr.d)}</p>
+      <div class="bx-stats"><div><b>${tr.days}</b><span>days to answer it</span></div><div><b>${won}</b><span>times defeated</span></div><div><b>+${tr.xp}</b><span>XP when it falls</span></div></div>
+      ${act ? "" : `<p class="bx-today"><button class="btn sm" onclick="A.closeSheet();A.startBoss('${tr.k}')">Start today</button></p>`}</section>`;
   } else {
     const runs = D.dungeons.filter(x => x.def.k === k), act = runs.find(x => x.status === "active"), won = runs.filter(x => x.status === "cleared").length;
     const cur = act || runs[runs.length - 1], cleared = cur ? cur.floors.filter(f => f.state === "cleared").length : 0, n = def.floors.length;
@@ -643,11 +652,11 @@ function bossSheet(k) {
       <div class="bx-stats"><div><b>${act ? cleared : won ? n : 0}/${n}</b><span>floors cleared</span></div><div><b>${won}</b><span>times defeated</span></div><div><b>+${def.xp}</b><span>XP when it falls</span></div></div>
       ${act ? "" : `<p class="bx-today"><button class="btn sm" onclick="A.closeSheet();A.startDungeon('${k}')">Enter ${esc(def.n.replace(/^The /, "The "))}</button></p>`}</section>`;
   }
-  const floors = def ? sec("How to Reach It", `<div class="bx-log" style="display:block">${def.floors.map(f => `<div style="display:block;margin:6px 0"><b>${esc(f.n)}</b><br><small class="muted">${f.obj.map(o => esc(o.n) + " × " + o.need).join(" · ")}</small></div>`).join("")}</div>`) : "";
+  const floors = tr ? sec("How to Face It", `<div class="bx-log" style="display:block">${tr.obj.map(o => `<div style="display:block;margin:6px 0"><b>${esc(o.n)} × ${o.need}</b></div>`).join("")}<small class="muted">${tr.days} days, starting the day you begin.</small></div>`) : def ? sec("How to Reach It", `<div class="bx-log" style="display:block">${def.floors.map(f => `<div style="display:block;margin:6px 0"><b>${esc(f.n)}</b><br><small class="muted">${f.obj.map(o => esc(o.n) + " × " + o.need).join(" · ")}</small></div>`).join("")}</div>`) : "";
   return `<article class="bx vice boss" role="dialog" aria-modal="true" aria-label="${esc(B.n)}" style="--mh:${B.h};--me:${B.e}">
     <button class="bx-x" onclick="A.closeSheet()" aria-label="Close the bestiary">✕</button><div class="bx-scroll">
     <header class="bx-hero"><div class="bx-art painted">${ART.emblem({ slug: B.slug, stage: 0, size: 520, hero: 1, rank: B.r, form: "golem", hue: B.h })}</div>
-      <div class="bx-plate"><div class="bx-kick">Guardian of the Gates · ${esc(B.cls.split(" · ").pop())} · ${B.r}-Rank</div>
+      <div class="bx-plate"><div class="bx-kick">${tr ? "Beast of the Odyssey" : "Guardian of the Gates"} · ${esc(B.cls.split(" · ").pop())} · ${B.r}-Rank</div>
         <h1 class="bx-name">${esc(B.n)}</h1><div class="bx-title">${esc(B.t)} · Final Boss</div>
         <div class="bx-vice"><span>Known as</span><b>${esc(B.boss)}</b></div></div></header>
     ${meter}${ORN}

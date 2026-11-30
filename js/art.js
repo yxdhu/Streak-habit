@@ -1,4 +1,4 @@
-/* Varenthal monster art: original SVG portraits, drawn in code.
+/* Odyssey monster art: original SVG portraits, drawn in code.
    Each monster has a body form (titan, colossus, siren, shade, beast, worm, weaver, cyclops,
    gorgon, serpent, maw, mirror, masks, boar), its own hue, eye colour and backdrop.
    Evolution adds power: brighter rim light, more spikes or heads, an aura, and finally a crown.

@@ -1,4 +1,4 @@
-/* THE GUARDIANS OF THE GATES — the dungeon bosses of Varenthal.
+/* THE GUARDIANS OF THE GATES — the dungeon bosses of Odyssey.
    One creature guards the bottom of each dungeon, and one stands at the gate of Iron Week.
    k = dungeon key (js/world.js DUN) or "iron" for the weekly boss · slug = painting in art/creatures/<slug>-0.webp
    kapnomora is not repeated here: the Abyss opens her own card from the Bestiary. */
@@ -10,7 +10,7 @@ G.BOSSLORE = {
     look: "A black ram the size of a cathedral lies curled on a hill of letters nobody opened. Pale sand runs from its cracked ribs, and has been running for longer than the hall has had a roof.",
     anatomy: "Wide spiralling horns, hung with dead clock hands on rusted chains. Rows of sealed eyelids line its back like sleeping windows. Cobweb, moss and dust cover it, and the sand never stops falling from its chest.",
     sym: "Mellonax is the sentence 'I will do it tomorrow', grown to the size of a beast. The sand is your hours leaving. The shut eyes are every task you decided not to look at yet.",
-    origin: "The first people of Varenthal swore to begin their great works at dawn. Dawn came, and they said: not today. Mellonax rose from the first unfinished promise. He has never harmed anyone. He only waits, and waiting has been enough to bury kingdoms.",
+    origin: "The first people of Odyssey swore to begin their great works at dawn. Dawn came, and they said: not today. Mellonax rose from the first unfinished promise. He has never harmed anyone. He only waits, and waiting has been enough to bury kingdoms.",
     nature: "Gentle, warm and patient. Mellonax never argues. He lets you lie down beside him, tells you the work will still be there, and he is right: it will be, a little larger each time.",
     story: [
       "Long ago a mason named Orsa began a tower. She laid the first stone, then looked at the sky and decided the weather was wrong. Next morning she decided she was tired. By the third day the stone had a shadow, and in the shadow lay something very large and very comfortable.",
@@ -42,7 +42,7 @@ G.BOSSLORE = {
     look: "A huge owl-bear sits among toppled shelves, its feathers cut from scorched book pages. Its eyes are stitched shut with black thread, and above them rise antlers made of burnt spines.",
     anatomy: "Heavy shoulders, bear's paws with silver claws, an owl's face and a hooked black beak. The page-feathers rustle when it breathes, and every burned page shows half a sentence. Its eyes are sewn shut, but a yellow glow burns under the stitches.",
     sym: "Agnoön is not a creature that cannot read. It is one that has chosen not to. The stitches are the excuse, the burnt pages are what you could have known, and the candle that never goes out is how close the answer always was.",
-    origin: "When the first Library of Varenthal burned, a great owl sat among the ashes and refused to leave. It decided it would rather not see what was lost. It sewed its own eyes shut, and the burnt pages grew into its wings.",
+    origin: "When the first Library of Odyssey burned, a great owl sat among the ashes and refused to leave. It decided it would rather not see what was lost. It sewed its own eyes shut, and the burnt pages grew into its wings.",
     nature: "Proud and drowsy. Agnoön will explain, at length and with total confidence, things it has never read. It is angriest when you open a book.",
     story: [
       "A scholar once asked the beast what lay in the lowest vault. 'Nothing worth knowing,' said Agnoön, and it said so with such calm that the scholar went home. The vault held the thing she had been looking for all her life.",

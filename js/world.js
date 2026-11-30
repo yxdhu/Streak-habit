@@ -1,4 +1,4 @@
-/* Varenthal — the world of The System.
+/* Odyssey — the world of The System.
    Pure content: monsters for every habit, materials, potions, spells, gear and dungeons.
    All of it is original. Rewards are computed from real history in engine.js;
    nothing here can change XP or lower a real-world requirement. */
@@ -7,7 +7,7 @@
 const nth = (a, n) => (n > 0 && a.length >= n ? a[n - 1] : null);
 
 const WORLD = {
-  name: "Varenthal",
+  name: "Odyssey",
   academy: "Duskhaven Academy",
 
   /* eight attributes */
@@ -134,7 +134,7 @@ const WORLD = {
     { k: "w3", s: "wand", n: "Wand of the Ancient Rift", r: "Legendary", req: "Reach level 30", f: C => C.lvDate(30) },
     { k: "r3", s: "robe", n: "Mantle of the Hundred Days", r: "Legendary", req: "A 100-day streak on any habit", f: C => C.msFirst(100) },
     { k: "e3", s: "weapon", n: "Siren-Silencer Blade", r: "Legendary", req: "100 smoke-free days in a row", f: C => C.habitMs(1, 100) },
-    { k: "x3", s: "artifact", n: "Heart of Varenthal", r: "Mythic", req: "Reach S-Rank", f: C => C.rankDate(5) }
+    { k: "x3", s: "artifact", n: "Heart of Odyssey", r: "Mythic", req: "Reach S-Rank", f: C => C.rankDate(5) }
   ],
 
   /* the System's daily message, picked by date */

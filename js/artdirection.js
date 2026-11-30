@@ -1,4 +1,4 @@
-/* Art direction for the creatures of Varenthal (data only).
+/* Art direction for the creatures of Odyssey (data only).
    One shared style, then for every creature: its design (anatomy, silhouette, materials, face),
    setting, palette, and four separately composed stages (pose, body, lighting, camera).
    buildPrompt() turns this into prompts for any image generator (Gemini, ChatGPT, Stable Diffusion…).

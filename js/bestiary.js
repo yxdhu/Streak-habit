@@ -1,4 +1,4 @@
-/* THE NOSTOS CYCLE — the mythology of Varenthal.
+/* THE NOSTOS CYCLE — the mythology of Odyssey.
    Every habit is a living creature. Vices (the Hungering) are habits you are ending; Virtues (the Kindled)
    are habits you are building. Position in B = habit position in engine.js (add new ones at the END).
    Ranks (r) are unchanged from earlier versions, so XP stays the same.
@@ -14,12 +14,12 @@
 (function (G) {
 "use strict";
 const MYTHOS = {
-  world: "Varenthal",
+  world: "Odyssey",
   cycle: "The Nostos Cycle",
   tagline: "Every soul is a ship. Every habit is a tide.",
   creation: "Before the first dawn there was only the Wine-Dark, a sea made of wanting. From it rose every need a mortal can feel: for rest, for comfort, for warmth, for more. Needs are not evil. They are the tides that move a life. But a tide needs a shore. The needs that found one, a ritual or a daily return, grew into the Kindled, great beings of light who carry a person home. The needs that found no shore circled forever, feeding and never full, and became the Hungering.",
   balance: "Every Hungering has a Kindled twin, born from the same need. The calm the Ash Siren sells is the calm the Wayfarer Stag gives freely; the comfort the Swine devours is the comfort the Dawn Salmon brings. A Vice is a need that forgot its purpose. A Virtue is the same need remembered. That's why no Vice is simply killed: it is sealed, and the need beneath it returns to its twin.",
-  nostos: "Nostos is the old word for homecoming. In Varenthal it means the person you are sailing back to: the one you were always meant to become. Each day of discipline is a league of sea crossed.",
+  nostos: "Nostos is the old word for homecoming. In Odyssey it means the person you are sailing back to: the one you were always meant to become. Each day of discipline is a league of sea crossed.",
   naming: "The Hungering carry hard, hungry names from the old tongues (-os, -ax, -mora) and titles that describe what they take. The Kindled carry names of light and craft and titles that describe what they give. Forms follow the bond: Kindled rise from Fledgling to Ancient; the Hungering grow from Stirring to Final Boss as the streak runs, and are slain at the end.",
   orders: {
     vice: [["Sirens of the Reef", "voices that sell relief"], ["Phantoms of the Lotus Shore", "pleasures that erase purpose"], ["Maws of the Strait", "hungers that can't be filled"], ["Hydrae of the Gilded Deep", "lures that multiply"], ["Hoarders", "parasites of possession"], ["Swine of the Witch's Isle", "appetites that unmake"]],

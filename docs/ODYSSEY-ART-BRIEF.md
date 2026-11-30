@@ -1,4 +1,4 @@
-# Varenthal: creature art brief
+# Odyssey: creature art brief
 
 31 original creatures from a dark-fantasy mythology. Each has 4 stages. Make one square image per stage: 124 images in total.
 
