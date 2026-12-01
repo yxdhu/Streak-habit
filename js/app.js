@@ -382,6 +382,33 @@ const A = window.A = {
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
     toast("TRANSFER FILE SAVED", "Open it in the iPhone app: Settings → Restore from file.", "", true);
   },
+  /* Merge workouts from the Fitness web app (its "Copy data" text or backup file) into this app's fitness data.
+     Nothing is replaced: only sessions, notes, steps, daily and body entries this device doesn't have yet are added. */
+  mergeFit(txt) {
+    let o; try { o = JSON.parse(txt); } catch (e) { alert("That isn't valid fitness data. Use Copy data (JSON) or Save backup file in the Fitness app."); return; }
+    if (!o || !Array.isArray(o.sessions)) { alert("That isn't Fitness Tracker data."); return; }
+    const F = readFit() || { sessions: [], draft: {}, day: 0, notes: {}, daily: {}, steps: {}, exo: {}, body: {} };
+    F.sessions = Array.isArray(F.sessions) ? F.sessions : []; ["notes", "daily", "steps", "exo", "body"].forEach(k => { F[k] = F[k] || {}; });
+    const sig = s => [s.date, s.day, s.n, JSON.stringify(s.e || {})].join("|"), have = new Set(F.sessions.map(sig));
+    const add = o.sessions.filter(s => s && s.date && s.e && !have.has(sig(s)));
+    let extra = 0;
+    ["notes", "steps"].forEach(k => Object.keys(o[k] || {}).forEach(x => { if (F[k][x] === undefined) { F[k][x] = o[k][x]; extra++; } }));
+    ["daily", "body"].forEach(k => Object.keys(o[k] || {}).forEach(d => { if (!F[k][d]) { F[k][d] = o[k][d]; extra++; } else if (typeof F[k][d] === "object" && typeof o[k][d] === "object") Object.keys(o[k][d]).forEach(f => { if (F[k][d][f] === undefined) { F[k][d][f] = o[k][d][f]; extra++; } }); }));
+    if (o.exo && typeof o.exo === "object") Object.keys(o.exo).forEach(x => { if (!F.exo[x]) F.exo[x] = o.exo[x]; });
+    if (!F.plan && o.plan) F.plan = o.plan;
+    if (!add.length && !extra) { toast("NOTHING NEW", "Those workouts are already in this app.", "", true); return; }
+    try { localStorage.setItem(FKEY + "-prev", JSON.stringify(readFit() || {})); } catch (e) {}
+    F.sessions = F.sessions.concat(add).map((s, i) => [s, i]).sort((a, b) => (a[0].date < b[0].date ? -1 : a[0].date > b[0].date ? 1 : a[1] - b[1])).map(x => x[0]);
+    try { localStorage.setItem(FKEY, JSON.stringify(F)); } catch (e) { alert("Couldn't save: the device is out of storage."); return; }
+    D = derive(); render();
+    toast("WORKOUTS ADDED", add.length + (add.length === 1 ? " workout" : " workouts") + " merged. Nothing was replaced.", "", true);
+  },
+  async pasteFit() {
+    let txt = ""; try { txt = await navigator.clipboard.readText(); } catch (e) {}
+    if (!txt) { txt = prompt("Paste the text you copied from the Fitness app:") || ""; }
+    if (txt) A.mergeFit(txt);
+  },
+  fileFit(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => A.mergeFit(String(r.result)); r.readAsText(f); inp.value = ""; },
   pasteRestore() { const j = prompt("Paste your backup here. It replaces the data on this device."); if (j) restore(j); },
   fileRestore(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => restore(String(r.result)); r.readAsText(f); inp.value = ""; },
   startOver() {
@@ -924,6 +951,8 @@ function viewSettings() {
     <div class="h2">Habits and monsters</div><div class="card" style="padding:4px 14px">
       <div class="tg"><span>Habits<br><small class="muted">Sections, type, monster rank, schedule, pause, hide</small></span><button class="btn ghost sm" onclick="A.sheet('edit')">Edit</button></div>
       <div class="tg"><span>Monster names and descriptions<br><small class="muted">Open any monster in Hunt</small></span><button class="btn ghost sm" onclick="A.tab('hunt')">Hunt</button></div></div>
+    <div class="h2">Workouts from the Fitness web app</div><div class="card"><p style="margin-top:0">Train in the Fitness web app, then add the workouts here afterwards. In the Fitness app tap <b>Copy data (JSON)</b> (or Save backup file), then come back and tap Paste. Your habits and existing workouts are kept; only new workouts are added, so you can repeat this as often as you like.</p>
+      <div class="row"><button class="btn sm" onclick="A.pasteFit()">Paste copied workouts</button><label class="btn ghost sm" style="cursor:pointer">Import a backup file<input type="file" accept="application/json,.json,.txt" hidden onchange="A.fileFit(this)"></label></div></div>
     <div class="h2">Backup</div><div class="card"><p style="margin-top:0">Last backup: ${nb}. Your progress lives only on this device. XP, monsters, drops and items are rebuilt from the backup's history; your crafts, gear and names are saved in it too. Training has its own backup under its ⚙. “Transfer everything” saves habits and workouts together, to move them into the iPhone app.</p>
       <div class="row"><button class="btn sm" onclick="A.copyBackup()">Copy backup</button><button class="btn ghost sm" onclick="A.fileBackup()">${window.NATIVE && NATIVE.on ? "Save / share file" : "Download file"}</button>
       <button class="btn ghost sm" onclick="A.transferOut()">Transfer everything</button>
