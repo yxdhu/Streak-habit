@@ -231,7 +231,7 @@ const A = window.A = {
       if (!(S.logs[i] || []).includes(d) && !(X.calDays && X.calDays[i] && X.calDays[i][d])) toggleLog(i, d); }, null, was || d !== td() ? null : i);
   },
   delReps(i, d) { act(() => { if (S.reps[i]) delete S.reps[i][d]; }); },
-  training() { try { sessionStorage.setItem("sys.snap", JSON.stringify(snap(D))); } catch (e) {} location.href = "training/"; },
+  training() { try { sessionStorage.setItem("sys.snap", JSON.stringify(snap(D))); } catch (e) {} location.href = "training/index.html"; },
   slip(i) {
     Y.ensureQuit(S, i, td()); const R = S.quit[i].r;
     if (R[R.length - 1] === td()) { toast("SYSTEM", "Already restarted today.", "", true); return; }
