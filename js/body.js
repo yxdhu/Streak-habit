@@ -124,6 +124,7 @@ const EX = {
   "Chest-Supported Row": ["rhomb trap_mid lats", "delt_post teres_maj brachialis"],
   "Straight-Arm Pulldown": ["lats teres_maj", "tri_long pec_abd"],
   "Back Extension": ["erector", "glute_max semiten semimem bf_long multifidus"],
+  "45° Hyperextension Bench": ["erector", "glute_max semiten semimem bf_long multifidus"],
   "Conventional Deadlift": ["erector glute_max add_magnus", "semiten semimem bf_long vast_lat vast_med rect_fem trap_up fa_flex lats multifidus"],
   "Barbell Curls": ["bic_long bic_short", "brachialis brachiorad"],
   "Dumbbell Curls": ["bic_long bic_short", "brachialis brachiorad"],
