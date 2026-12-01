@@ -91,6 +91,12 @@
   addEventListener("load", () => setTimeout(NATIVE.hideSplash, 150));
   setTimeout(NATIVE.hideSplash, 4000);
 
+  /* Training scrolls inside <body> in the app (see training/native.css), so route window.scrollTo there. */
+  if (/\/training\//.test(location.pathname)) {
+    const st = window.scrollTo.bind(window);
+    window.scrollTo = function (x, y) { document.body.scrollTop = typeof x === "object" ? (x.top || 0) : (y || 0); try { st(0, 0); } catch (e) {} };
+  }
+
   /* ---- swipe-down to dismiss the monster sheet ---- */
   let g = null;
   const sheet = () => document.getElementById("sheet");

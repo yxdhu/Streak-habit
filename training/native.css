@@ -8,3 +8,7 @@ html:root:root input,html:root:root textarea,html:root:root select{font-size:16p
 html:root:root .btn,html:root:root button{-webkit-tap-highlight-color:transparent}
 html{-webkit-touch-callout:none}
 html:root:root .chips button{min-height:40px;padding:5px 14px}
+/* The iOS shell disables the web view's own scrolling (scrollEnabled:false), so Training scrolls inside body. */
+html:root:root,html:root:root body{overscroll-behavior:none}
+html:root:root body{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+html:root:root{overflow:hidden;height:100%}
