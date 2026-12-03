@@ -12,3 +12,6 @@ html:root:root .chips button{min-height:40px;padding:5px 14px}
 html:root:root,html:root:root body{overscroll-behavior:none}
 html:root:root body{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 html:root:root{overflow:hidden;height:100%}
+/* keep the status bar readable and the back link reachable while the page scrolls */
+html:root:root body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:linear-gradient(#05070f 65%,rgba(5,7,15,0));z-index:40;pointer-events:none}
+html:root:root #sysback{position:sticky;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:30;display:inline-block;padding:8px 14px 8px 0;margin:2px 0 4px;background:linear-gradient(90deg,rgba(5,7,15,.92) 75%,rgba(5,7,15,0))}
