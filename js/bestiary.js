@@ -632,7 +632,45 @@ const B = [
     ev: ["Anadyon", "Anadyon, Silver-Streamed", "Anadyon, Breacher of the Moon", "Anadyon the Ancient Rising"],
     stages: ["A young sea-beast in the shallows", "Silver current-lines along its dark body", "A great breach in a full arc against the moon", "A colossal leaping sovereign, the sea rising with it in a wave of light"],
     sd: { p: "majestic colossal sea creature like a giant dolphin, sleek muscular dark blue body with glowing silver current lines, breaching out of the ocean in a full arc against a huge full moon, spray glittering, night sea",
-      n: "cartoon dolphin, cute, flipper, shark, dragon, human", s: ["young sea creature in moonlit shallows", "silver current lines glowing along its body", "great breach in a full arc against the moon", "colossal leaping sea sovereign, a wave of light rising with it"] } }
+      n: "cartoon dolphin, cute, flipper, shark, dragon, human", s: ["young sea creature in moonlit shallows", "silver current lines glowing along its body", "great breach in a full arc against the moon", "colossal leaping sea sovereign, a wave of light rising with it"] } },
+
+  /* 31 · Nails */
+  { n: "Onychaon", t: "The Gilt-Clawed", kind: K, cls: "Wild Sovereign · Guardian of Gold", slug: "onychaon", f: "sigil", h: 42, e: 45, env: "peaks", r: "E", twin: 25,
+    anatomy: "A griffin: the body of a lion, the head and wings of a golden eagle. Its talons are what you notice first, each one cut and polished like a curved blade of onyx and gold, perfectly even, perfectly clean.",
+    look: "It sits on a cliff above a river of ore, turning one talon in the light the way a jeweller turns a stone.",
+    sym: "The griffins of the old tales guarded gold in the northern mountains, and their claws were their wealth and their weapon. Onychaon is the small, weekly act of care that finishes a person: clean, shaped hands that say you look after the details.",
+    origin: "Born when the first griffin, tired of guarding gold, realised the one thing worth keeping bright was the claws that held it.",
+    nature: "Meticulous, patient, quietly vain in the best way. It does the small thing properly, once a week, and never skips it.",
+    mind: "It's the habit of the finishing touch: five minutes of care that makes everything else you do look intended.",
+    rise: "Its talons grow more flawless, and the gold in its feathers deepens until it glints like a coin in sunlight.",
+    fall: "Neglected, its claws chip and split, and Onychis, the Gnawer of Hands, bites what it should have shaped.",
+    gift: "Neat hands and finished details.", why: "Small details are noticed before big ones. Cared-for hands change how you carry yourself and how others read you.",
+    daily: "Each weekly session shapes one more talon. The week gets a clear marker and the habit costs almost nothing.",
+    grows: "Every week kept polishes another talon until all of them shine.",
+    becomes: "From noticing chipped, ragged nails to hands that are always quietly in order.",
+    ev: ["Onychaon", "Onychaon, Gold-Taloned", "Onychaon, Keeper of the Bright Hoard", "Onychaon the Ancient Gilt-Clawed"],
+    stages: ["A young griffin on a ledge, talons uneven and dull", "Its talons filed and gleaming, gold coming into its feathers", "A great griffin on a cliff above a river of gold, talons polished like onyx blades", "A colossal golden griffin, wings spread, every talon a flawless gleaming blade of light"],
+    sd: { p: "majestic colossal griffin with the body of a lion and the head and wings of a golden eagle, enormous talons polished like curved onyx and gold blades, perched on a cliff above a river of molten gold at sunset, warm rim light",
+      n: "cartoon, cute, human hand, nail polish, manicure, dragon, harry potter", s: ["young griffin on a ledge, dull uneven talons", "talons filed and gleaming, gold in its feathers", "great griffin above a river of gold, talons polished like onyx blades", "colossal golden griffin, every talon a flawless blade of light"] } },
+
+  /* 32 · Work */
+  { n: "Ergaon", t: "The Bronze Circuit-Walker", kind: K, cls: "Warden of Flesh · Forge-Born Sentinel", slug: "ergaon", f: "sigil", h: 28, e: 25, env: "temple", r: "C", twin: 14,
+    anatomy: "A titanic automaton of hammered bronze, tall as a watchtower, its plates riveted and green at the seams, a single vein of molten ichor glowing from neck to ankle. Its face is calm and blank as a statue, and its stride never changes.",
+    look: "It walks the cliff-road of the island at the same hour every day, one great footfall after another, and the stones beneath it are worn smooth by its passing.",
+    sym: "In the old tale the bronze giant Talos walked the shore of Crete three times a day and the island was safe because he never missed a round. Ergaon is that rhythm turned into work: not brilliance, just the round walked again today.",
+    origin: "Forged by the smith-god at the first dawn, given a single instruction and a single vein of fire: go around, and come back, and go around again.",
+    nature: "Steady, unhurried, immune to mood. It doesn't need to feel like it. It walks.",
+    mind: "It's the habit of showing up and doing the shift whether you are inspired or not, which is what turns effort into a living.",
+    rise: "Its bronze darkens and thickens, the ichor glows steadier, and its stride grows longer without ever getting faster.",
+    fall: "Neglected, it stops mid-road and rusts green, and Skholon, the Idle Colossus, sits down where it stood.",
+    gift: "Reliable effort and a steady income of progress.", why: "Consistent work is what pays for the rest of your life, and a day worked well makes every other habit easier to keep.",
+    daily: "Each day's work is one more circuit walked. The road under it wears smooth and the next day starts easier.",
+    grows: "Every day worked adds another plate of bronze to its frame.",
+    becomes: "From dreading the day's work to simply walking the round, and being safe because of it.",
+    ev: ["Ergaon", "Ergaon, Bronze-Plated", "Ergaon, Warden of the Round", "Ergaon the Ancient Circuit-Walker"],
+    stages: ["A rough bronze figure half-formed beside a glowing forge", "A tall automaton, riveted plates and one vein of fire, walking a cliff road", "A tower-tall bronze sentinel striding the shore at dawn, ichor glowing", "A colossal bronze giant astride the whole island coast, the sea and sunrise behind it"],
+    sd: { p: "majestic colossal bronze automaton giant, hammered riveted bronze plates, a vein of glowing molten ichor from neck to ankle, calm statue face, striding along a cliff road above the sea at dawn, ancient Greek style, warm rim light",
+      n: "cartoon, robot, sci-fi, cute, transformers, human, armor knight", s: ["rough half-formed bronze figure beside a glowing forge", "tall riveted bronze automaton walking a cliff road", "tower-tall bronze sentinel striding the shore at dawn", "colossal bronze giant astride the island coast, sunrise behind"] } },
 ];
 /* derived: what each creature embodies, and a one-line summary (also the placeholder for your own words) */
 const EMB = { 1: "Smoking", 14: "Cheap dopamine", 15: "A craving you're quitting (K)", 17: "Something that lures you off course (YA)", 24: "Impulse spending", 25: "Mindless eating and cravings" };

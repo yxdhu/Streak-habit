@@ -83,12 +83,14 @@ const H = [
   { n: "Pull-ups", a: ["STR", "AGI"], u: "reps", as: 1, cal: "Pull-ups" },
   { n: "Plank", a: ["END", "DIS"], u: "min", cal: "Plank" },
   { n: "Sit-ups", a: ["END", "VIT"], u: "reps", cal: "Sit-ups" },
-  { n: "Dips", a: ["STR", "END"], u: "reps", as: 1, cal: "Dips" }
+  { n: "Dips", a: ["STR", "END"], u: "reps", as: 1, cal: "Dips" },
+  { n: "Nails", t: "w", w: 1, a: ["CHA", "DIS"] },
+  { n: "Work", a: ["DIS", "END"] }
 ];
 const GROUPS = [
   { k: "Morning", sub: "", ids: [0, 18, 4, 5] },
-  { k: "Day", sub: "", ids: [3, 7, 8, 13, 20, 21, 22, 23] },
-  { k: "Evening", sub: "", ids: [2, 9, 6, 12, 24, 26, 27, 28, 29, 30] },
+  { k: "Day", sub: "", ids: [3, 7, 8, 13, 20, 21, 22, 23, 32] },
+  { k: "Evening", sub: "", ids: [2, 9, 6, 12, 24, 26, 27, 28, 29, 30, 31] },
   { k: "Night", sub: "before bed", ids: [10, 19, 11, 16, 1, 15, 17, 14, 25] }
 ];
 
