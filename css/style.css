@@ -782,3 +782,15 @@ button.bhr{width:100%;text-align:left}
 .st-th{line-height:0}.st-i{align-self:start}
 .dg-h .q-em{width:64px;height:64px;border-radius:14px;padding:0;overflow:hidden;border:1px solid var(--line2)}
 .dg-h .q-em .emb{width:64px!important;height:64px!important}
+
+/* date strip on the System tab: pick today or an earlier day to log habits */
+.dstrip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.dstrip::-webkit-scrollbar{display:none}
+.dchip{flex:0 0 auto;min-width:54px;min-height:58px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;scroll-snap-align:center;border-radius:14px;background:rgba(10,18,40,.7);border:1px solid var(--line);color:var(--mu)}
+.dchip small{font:600 10.5px var(--fd);letter-spacing:.06em;text-transform:uppercase}
+.dchip b{font:700 19px var(--fd);color:var(--tx)}
+.dchip.on{background:var(--p3);border-color:var(--line2);box-shadow:inset 0 0 0 1px var(--line2),0 0 18px rgba(76,179,255,.18)}
+.dchip.on small{color:var(--cyan)}
+.dchip.today:not(.on) b{color:var(--cyan)}
+.dhint{margin:-2px 2px 8px;color:var(--gold);font-size:13px}
+.dback{color:var(--cyan);text-decoration:underline}

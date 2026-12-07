@@ -8,6 +8,7 @@ const $ = id => document.getElementById(id);
 const KEY = "streaks.v1", ZK = "streaks.zoom", FKEY = "fitness-tracker-v1";
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const td = () => Y.today();
+function vd() { return U.vd || td(); }   /* the day being viewed/logged: today, or an earlier day picked in the date strip */
 const fmt = n => Math.round(n).toLocaleString("en-US");
 const pct = (a, b) => (b ? Math.max(0, Math.min(100, Math.round((a / b) * 100))) : 0);
 const fdate = (d, o) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", o || { day: "numeric", month: "short" });
@@ -36,7 +37,7 @@ function derive() {
 let D = derive();
 
 /* ---------- UI state ---------- */
-const U = { b3d: (() => { try { return localStorage.getItem("body.3d") !== "0"; } catch (e) { return true; } })(), b3dFail: 0, bmode: "rec", bview: "both", bsel: null, bdate: "", brange: 7, tab: "sys", qseg: "dungeons", hseg: "status", mseg: "fitness", lseg: "log", rweek: 0, open: null, sheet: null, month: td().slice(0, 7), wr: 30, logDays: 14, hit: null };
+const U = { vd: "", b3d: (() => { try { return localStorage.getItem("body.3d") !== "0"; } catch (e) { return true; } })(), b3dFail: 0, bmode: "rec", bview: "both", bsel: null, bdate: "", brange: 7, tab: "sys", qseg: "dungeons", hseg: "status", mseg: "fitness", lseg: "log", rweek: 0, open: null, sheet: null, month: td().slice(0, 7), wr: 30, logDays: 14, hit: null };
 let Z = 1; try { Z = parseFloat(localStorage.getItem(ZK)) || 1; } catch (e) {}
 function applyZoom() { Z = Math.min(2, Math.max(0.6, Math.round(Z * 10) / 10)); document.documentElement.style.zoom = Z; }
 
@@ -217,9 +218,10 @@ const A = window.A = {
   bDay(n) { const cur = U.bdate || td(), d = Y.add(cur, n); A.bDate(d >= td() ? "" : d); },
   bSore(id, lv) { act(() => { const a = (S.sore[id] = S.sore[id] || []); a.push({ t: Date.now(), lv }); if (a.length > 60) a.splice(0, a.length - 60); }); },
   seg(k, v) { U[k] = /^\d+$/.test(String(v)) ? +v : v; render(); },
+  vday(d) { U.vd = !d || d >= td() ? "" : d; render(); const e = document.querySelector(".dchip.on"); if (e) e.scrollIntoView({ inline: "center", block: "nearest" }); },
   tog(i, el) {
-    if (synced(i, td())) { toast("SYSTEM", i === FIT ? "Today's workout is saved in Training, so this quest is already complete." : i === STEP ? "Today's steps already reached your goal." : "Today's set is saved in Training, so this quest is already complete.", "", true); return; }
-    const was = D.hab[i].done; act(() => toggleLog(i, td()), el, was ? null : i);
+    if (synced(i, vd())) { toast("SYSTEM", i === FIT ? "That day's workout is saved in Training, so this quest is already complete." : i === STEP ? "That day's steps already reached your goal." : "That day's set is saved in Training, so this quest is already complete.", "", true); return; }
+    const day = vd(), was = doneOn(i, day); act(() => toggleLog(i, day), el, was || day !== td() ? null : i);
   },
   reps(i) {
     const h = H[i], raw = $("rv").value.trim(), d = $("rdd").value || td(), aEl = $("ra");
@@ -463,19 +465,30 @@ function backupBanner() {
     <button class="btn sm" onclick="A.copyBackup()">Copy backup</button></div>`;
 }
 function whisper() { const t = td(), n = parseInt(t.replace(/-/g, ""), 10); return W.WHISPERS[n % W.WHISPERS.length]; }
+const doneOn = (i, d) => { const r = D.hab[i]; if (!r || r.t === "q") return false; return d === td() ? !!r.done : (r.dates || []).includes(d); };
+const restOn = (i, d) => d === td() ? !!D.hab[i].rest : (S.skips[i] || []).includes(d);
+function dayStrip() {
+  const t = td(), sel = vd(), chips = [];
+  for (let k = 13; k >= 0; k--) {
+    const d = Y.add(t, -k), [y, m, dd] = d.split("-").map(Number), w = new Date(y, m - 1, dd).toLocaleDateString("en-GB", { weekday: "short" });
+    chips.push(`<button class="dchip ${d === sel ? "on" : ""} ${k === 0 ? "today" : ""}" onclick="A.vday('${d}')" role="tab" aria-selected="${d === sel}" aria-label="${fdate(d, { weekday: "long", day: "numeric", month: "long" })}${k === 0 ? ", today" : ""}"><small>${k === 0 ? "Today" : k === 1 ? "Yest." : w}</small><b>${dd}</b></button>`);
+  }
+  const late = !U.vd && new Date().getHours() < 5;
+  return `<div class="dstrip" role="tablist" aria-label="Choose a day">${chips.join("")}</div>${late ? `<p class="dhint">It's after midnight. Tap yesterday to log last night's habits.</p>` : ""}`;
+}
 function qrow(i) {
-  const r = D.hab[i], h = H[i], m = mon(i), t = td(), paused = Y.pausedOn(V, i, t), off = r.t === "d" && !Y.scheduled(S, i, t);
+  const r0 = D.hab[i], h = H[i], m = mon(i), t = vd(), isT = t === td(), r = isT ? r0 : Object.assign({}, r0, { done: doneOn(i, t), rest: restOn(i, t) }), paused = Y.pausedOn(V, i, t), off = r.t === "d" && !Y.scheduled(S, i, t);
   let meta, right = "";
   if (r.t === "q") {
     meta = `<span class="mn">${esc(m.stageName)}</span>${rchip(r.rank)}<span>+${r.xp} XP / clean day</span>`;
-    right = `<button class="chk slip" onclick="A.slip(${i})" aria-label="Log a slip for ${esc(h.n)}">Slip</button>`;
+    right = isT ? `<button class="chk slip" onclick="A.slip(${i})" aria-label="Log a slip for ${esc(h.n)}">Slip</button>` : "";
   } else {
-    meta = `<span class="mn">${esc(m.stageName)}</span>${rchip(r.rank)}<span>${r.t === "w" ? (r.week >= r.target ? r.week + " this week · target met" : r.week + "/" + r.target + " this week") : "+" + r.xp + " XP"}</span>`;
+    meta = `<span class="mn">${esc(m.stageName)}</span>${rchip(r.rank)}<span>${r.t === "w" && isT ? (r.week >= r.target ? r.week + " this week · target met" : r.week + "/" + r.target + " this week") : r.t === "w" ? "weekly · +" + r.xp + " XP" : "+" + r.xp + " XP"}</span>`;
     if (h.c) meta += `<span>${appsWeek(i)} sent</span>`;
     if (h.u) { const e = repsOf(i)[t], l = !e && lastSet(i, t); if (e) meta += `<span>${setTxt(i, e)}</span>`; else if (l) meta += `<span>last ${setTxt(i, l[1])}</span>`; }
     if (synced(i, t)) meta += `<span class="sync">synced</span>`;
     if (paused) meta = `<span>Paused · streak frozen</span>`;
-    else if (off && !r.done) meta = `<span class="mn">${esc(m.stageName)}</span><span>Not scheduled today</span>`;
+    else if (off && !r.done) meta = `<span class="mn">${esc(m.stageName)}</span><span>Not scheduled ${isT ? "today" : "that day"}</span>`;
     if (r.rest) meta = `<span class="mn">${esc(m.stageName)}</span><span>Rest day · streak kept</span>`;
     right = paused ? "" : `<button class="chk ${r.done ? "on" : ""} ${r.rest ? "rest" : ""}" onclick="A.tog(${i},this)" aria-label="${r.done ? "Undo" : "Complete"} ${esc(h.n)}" aria-pressed="${r.done}">${CHECK}</button>`;
   }
@@ -493,24 +506,24 @@ function fitnessCard() {
     <div class="fitrow"><span>${esc(mon(STEP).name)}</span>${bar(st ? st.v : 0, goal, "agi")}<b class="f">${st ? fmt(st.v) : 0}</b></div></div>`;
 }
 function viewSystem() {
-  const t = td(), vis = H.map((_, i) => i).filter(i => !Y.hidden(S, i)), now = nowGroup();
+  const t = vd(), isT = t === td(), vis = H.map((_, i) => i).filter(i => !Y.hidden(S, i)), now = nowGroup();
   const open = vis.filter(i => D.hab[i].t !== "q" && !Y.pausedOn(V, i, t) && (D.hab[i].t !== "d" || Y.scheduled(S, i, t)));
-  const done = open.filter(i => D.hab[i].done).length;
+  const done = open.filter(i => doneOn(i, t)).length, xpDay = isT ? D.xpToday : D.ev.filter(e => e.d === t).reduce((a, e) => a + (e.xp || 0), 0);
   const score = r => (r.t === "w" ? r.cur * 7 : r.cur);
   const top = vis.map(i => D.hab[i]).filter(r => r.cur > 0).sort((a, b) => score(b) - score(a)).slice(0, 8);
   const recent = D.ev.filter(e => e.src !== "habit" && e.src !== "cal").slice(-4).reverse();
-  const dt = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const dt = fdate(t, { weekday: "long", day: "numeric", month: "long" });
   const secs = Y.GROUPS.map((g, gi) => {
     const ids = vis.filter(i => Y.groupOf(S, i) === gi); if (!ids.length) return "";
-    const tr = ids.filter(i => D.hab[i].t !== "q" && !Y.pausedOn(V, i, t)), n = tr.filter(i => D.hab[i].done).length;
+    const tr = ids.filter(i => D.hab[i].t !== "q" && !Y.pausedOn(V, i, t)), n = tr.filter(i => doneOn(i, t)).length;
     return `<div class="sec"><div class="gh ${gi === now ? "now" : ""} ${tr.length && n === tr.length ? "full" : ""}"><b>${g.k}</b><small>${g.sub}</small><span>${tr.length ? n + "/" + tr.length : ""}</span></div>${ids.map(qrow).join("")}</div>`;
   }).join("");
   const nh = H.length - vis.length;
-  return `<div class="wrap" style="max-width:1400px"><p class="sub" style="margin:2px 2px 8px">${dt} · ${W.name}</p>
+  return `<div class="wrap" style="max-width:1400px">${dayStrip()}<p class="sub" style="margin:2px 2px 8px">${dt} · ${W.name}${isT ? "" : ` · <a href="#" class="dback" onclick="A.vday('');return false">back to today</a>`}</p>
     <div class="dash">${statusCard()}<div class="whisper win"><b>SYSTEM NOTIFICATION</b><span>${esc(whisper())}</span></div></div>${backupBanner()}
     <div class="dash2">${fitnessCard()}<div>${top.length ? `<div class="h2" style="margin-top:12px">Active streaks</div><div class="spot">${top.map(r => `<button class="sp" onclick="A.openH(${r.i})"><b>${r.cur}</b><i>${unit(r, r.cur)}</i><span>${esc(H[r.i].n)}</span></button>`).join("")}</div>` : ""}
       ${recent.length ? `<div class="recent">${recent.map(e => `<div><span>${esc(e.label)}</span><b class="xp">+${e.xp}</b></div>`).join("")}</div>` : ""}</div></div>
-    <div class="qhead"><div class="h2" style="margin:0">Today's hunt</div><span>${done}/${open.length} slain · +${fmt(D.xpToday)} XP today</span></div>
+    <div class="qhead"><div class="h2" style="margin:0">${isT ? "Today's hunt" : "Hunt · " + fdate(t, { weekday: "short", day: "numeric", month: "short" })}</div><span>${done}/${open.length} slain · +${fmt(xpDay)} XP ${isT ? "today" : "that day"}</span></div>
     <div class="cols">${secs}</div>
     <p class="hint">Tap a monster to see its lore and evolution, or a quest for its full history. Missing a day only lets that one monster return. XP, bests and achievements stay.${nh ? " " + nh + " hidden." : ""}</p></div>`;
 }
@@ -1265,7 +1278,9 @@ window.SYSDBG = { bodyModel: () => bodyModel(), U, b3d: () => B3D };
 function render() {
   $("nav").innerHTML = TABS.map(([k, l]) => `<button class="${U.tab === k ? "on" : ""}" onclick="A.tab('${k}')" aria-label="${l}">${ICONS[k]}<span>${l}</span></button>`).join("");
   const v = { sys: viewSystem, quests: viewQuests, hunt: viewHunt, hunter: viewHunter, body: viewBody, more: viewMore }[U.tab];
+  const ds0 = document.querySelector(".dstrip"), sl0 = ds0 ? ds0.scrollLeft : -1;
   $("main").innerHTML = v();
+  const ds1 = document.querySelector(".dstrip"); if (ds1) ds1.scrollLeft = sl0 >= 0 ? sl0 : ds1.scrollWidth;
   if (U.tab === "body" && use3d()) after3d(lastBody); else if (B3D) B3D.detach();
   if (U.tab === "quests" && U.qseg === "dungeons" && $("cb-h")) A.cbPreview();
   const sh = $("sheet");
