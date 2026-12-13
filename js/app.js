@@ -241,6 +241,28 @@ const A = window.A = {
     act(() => { R.push(td()); R.sort(); });
     toast("THE FIGHT CONTINUES", `${mon(i).name} returns. Every clean day from here is a new victory.`, "warn", true);
   },
+  confirmQ(i) { act(() => { Y.ensureQuit(S, i, td()); S.quit[i].c = td(); }); toast("CLEAN DAYS CONFIRMED", `${H[i].n}: counted through today.`, "", true); },
+  confirmAllQ() { const qs = quitIds(); act(() => qs.forEach(i => { Y.ensureQuit(S, i, td()); S.quit[i].c = td(); })); toast("CLEAN DAYS CONFIRMED", "Every quit habit is counted through today.", "", true); },
+  resetQ(i) {
+    const xp = D.ev.filter(e => e.i === i).reduce((s, e) => s + (e.xp || 0), 0), n = D.hab[i].total;
+    if (!confirm(`Reset ${H[i].n}?\n\nThis erases its ${n} clean ${n === 1 ? "day" : "days"}, streak, best streak and slips, and takes about ${fmt(xp)} XP out of your total. The streak starts again from today.\n\nA backup is saved first.`)) return;
+    try { localStorage.setItem(KEY + ".before-quit-reset", JSON.stringify(S)); } catch (e) {}
+    act(() => { S.quit[i] = { r: [td()], c: td() }; });
+    toast("RESET", `${H[i].n} starts again from today. -${fmt(xp)} XP.`, "warn", true);
+  },
+  resetAllQ() {
+    const qs = quitIds(), xp = D.ev.filter(e => qs.includes(e.i)).reduce((s, e) => s + (e.xp || 0), 0), n = qs.reduce((s, i) => s + D.hab[i].total, 0);
+    if (!confirm(`Reset ALL quit habits (${qs.map(i => H[i].n).join(", ")})?\n\nThis erases ${n} clean days, every streak and slip, and takes about ${fmt(xp)} XP out of your total. All of them start again from today.\n\nA backup is saved first.`)) return;
+    try { localStorage.setItem(KEY + ".before-quit-reset", JSON.stringify(S)); } catch (e) {}
+    act(() => qs.forEach(i => { S.quit[i] = { r: [td()], c: td() }; }));
+    toast("RESET", `All quit habits start again from today. -${fmt(xp)} XP.`, "warn", true);
+  },
+  undoQuitReset() {
+    let o = null; try { o = JSON.parse(localStorage.getItem(KEY + ".before-quit-reset")); } catch (e) {}
+    if (!o || !confirm("Bring back the quit habits from before the reset? Anything else you logged since then is replaced too.")) return;
+    S = Y.norm(o, td()); save(); try { localStorage.removeItem(KEY + ".before-quit-reset"); } catch (e) {}
+    D = derive(); render(); toast("RESTORED", `Level ${D.level.lv} · ${fmt(D.total)} XP`, "", true);
+  },
   since(i, v) { const t = td(); if (!v || v > t) return; act(() => { const R = S.quit[i].r; R[R.length - 1] = v; S.quit[i].r = [...new Set(R)].sort(); }); },
   rest(i, el) { act(() => { const t = td(), sk = new Set(S.skips[i] || []), st = new Set(S.logs[i] || []); if (sk.has(t)) sk.delete(t); else { sk.add(t); st.delete(t); } S.logs[i] = [...st].sort(); S.skips[i] = [...sk].sort(); }, el); },
   bump(i, n, el) { act(() => { const m = (S.counts[i] = S.counts[i] || {}), t = td(); m[t] = Math.max(0, (m[t] || 0) + n); if (!m[t]) delete m[t]; if (n > 0 && !(S.logs[i] || []).includes(t)) toggleLog(i, t); }, el); },
@@ -476,11 +498,22 @@ function dayStrip() {
   const late = !U.vd && new Date().getHours() < 5;
   return `<div class="dstrip" role="tablist" aria-label="Choose a day">${chips.join("")}</div>${late ? `<p class="dhint">It's after midnight. Tap yesterday to log last night's habits.</p>` : ""}`;
 }
+const quitIds = () => H.map((_, i) => i).filter(i => Y.typeOf(S, i) === "q");
+function quitCard() {
+  const qs = quitIds().filter(i => !Y.hidden(S, i)); if (!qs.length) return "";
+  const pend = qs.reduce((s, i) => s + (D.hab[i].pend || 0), 0);
+  let undo = false; try { undo = !!localStorage.getItem(KEY + ".before-quit-reset"); } catch (e) {}
+  return `<div class="card ${pend ? "win" : ""}" style="margin:12px 0"><b class="f">Quit habits</b>
+    <p style="margin:2px 0 8px;font-size:13px">${pend ? `${pend} clean ${pend === 1 ? "day is" : "days are"} waiting. They only count after you confirm them.` : "Everything is confirmed through today."}</p>
+    ${qs.map(i => { const r = D.hab[i]; return `<div class="tg"><button class="lk" onclick="A.openH(${i})">${esc(H[i].n)}</button><span>${r.cur} clean${r.pend ? ` · <span class="bad">${r.pend} to confirm</span>` : ""}</span></div>`; }).join("")}
+    <div class="row" style="margin-top:10px;gap:8px"><button class="btn grow" ${pend ? "" : "disabled"} onclick="A.confirmAllQ()">Confirm all clean</button><button class="btn ghost sm" onclick="A.resetAllQ()">Reset all</button></div>
+    ${undo ? `<button class="lk" style="margin-top:8px" onclick="A.undoQuitReset()">Undo last quit reset</button>` : ""}</div>`;
+}
 function qrow(i) {
   const r0 = D.hab[i], h = H[i], m = mon(i), t = vd(), isT = t === td(), r = isT ? r0 : Object.assign({}, r0, { done: doneOn(i, t), rest: restOn(i, t) }), paused = Y.pausedOn(V, i, t), off = r.t === "d" && !Y.scheduled(S, i, t);
   let meta, right = "";
   if (r.t === "q") {
-    meta = `<span class="mn">${esc(m.stageName)}</span>${rchip(r.rank)}<span>+${r.xp} XP / clean day</span>`;
+    meta = `<span class="mn">${esc(m.stageName)}</span>${rchip(r.rank)}<span>+${r.xp} XP / clean day</span>${r0.pend ? `<span class="bad">${r0.pend} to confirm</span>` : ""}`;
     right = isT ? `<button class="chk slip" onclick="A.slip(${i})" aria-label="Log a slip for ${esc(h.n)}">Slip</button>` : "";
   } else {
     meta = `<span class="mn">${esc(m.stageName)}</span>${rchip(r.rank)}<span>${r.t === "w" && isT ? (r.week >= r.target ? r.week + " this week · target met" : r.week + "/" + r.target + " this week") : r.t === "w" ? "weekly · +" + r.xp + " XP" : "+" + r.xp + " XP"}</span>`;
@@ -524,6 +557,7 @@ function viewSystem() {
     <div class="dash2">${fitnessCard()}<div>${top.length ? `<div class="h2" style="margin-top:12px">Active streaks</div><div class="spot">${top.map(r => `<button class="sp" onclick="A.openH(${r.i})"><b>${r.cur}</b><i>${unit(r, r.cur)}</i><span>${esc(H[r.i].n)}</span></button>`).join("")}</div>` : ""}
       ${recent.length ? `<div class="recent">${recent.map(e => `<div><span>${esc(e.label)}</span><b class="xp">+${e.xp}</b></div>`).join("")}</div>` : ""}</div></div>
     <div class="qhead"><div class="h2" style="margin:0">${isT ? "Today's hunt" : "Hunt · " + fdate(t, { weekday: "short", day: "numeric", month: "short" })}</div><span>${done}/${open.length} slain · +${fmt(xpDay)} XP ${isT ? "today" : "that day"}</span></div>
+    ${isT ? quitCard() : ""}
     <div class="cols">${secs}</div>
     <p class="hint">Tap a monster to see its lore and evolution, or a quest for its full history. Missing a day only lets that one monster return. XP, bests and achievements stay.${nh ? " " + nh + " hidden." : ""}</p></div>`;
 }
@@ -1028,10 +1062,12 @@ function detail() {
   const paused = Y.pausedOn(V, i, t);
   let big, acts = "";
   if (T === "q") {
-    big = `<div class="n">${r.cur}</div><p>${r.cur === 1 ? "day" : "days"} clean · best ${r.best} · ${r.slips} ${r.slips === 1 ? "slip" : "slips"}</p>`;
-    acts = `<div class="card"><div class="row"><span class="grow muted">Last slip or quit date</span><input class="in" type="date" value="${r.since}" max="${t}" onchange="A.since(${i},this.value)"></div>
+    big = `<div class="n">${r.cur}</div><p>${r.cur === 1 ? "day" : "days"} clean · best ${r.best} · ${r.slips} ${r.slips === 1 ? "slip" : "slips"}${r.pend ? ` · ${r.pend} to confirm` : ""}</p>`;
+    acts = `<div class="card"><div class="row"><span class="grow muted">${r.pend ? `${r.pend} clean ${r.pend === 1 ? "day is" : "days are"} waiting. Confirm only if you really stayed clean.` : "Confirmed through today."}</span><button class="btn sm" ${r.pend ? "" : "disabled"} onclick="A.confirmQ(${i})">Confirm clean</button></div></div>
+      <div class="card"><div class="row"><span class="grow muted">Last slip or quit date</span><input class="in" type="date" value="${r.since}" max="${t}" onchange="A.since(${i},this.value)"></div>
       <button class="btn danger" style="width:100%;margin-top:12px" onclick="A.slip(${i})">I slipped</button>
-      <p class="hint" style="text-align:left">A slip lets the monster return, nothing more. Every clean day you earned keeps its XP and its place in your history.</p></div>`;
+      <p class="hint" style="text-align:left">A slip lets the monster return, nothing more. Every clean day you earned keeps its XP and its place in your history.</p></div>
+      <div class="card"><div class="row"><span class="grow muted">Don't trust the count? Erase all progress for this habit, and its XP, and start again from today.</span><button class="btn ghost sm" onclick="A.resetQ(${i})">Reset progress</button></div></div>`;
   } else if (T === "w") {
     big = `<div class="n">${r.cur}</div><p>${r.cur === 1 ? "week" : "weeks"} in a row · ${r.week}/${r.target} this week</p>`;
     acts = `<div class="card stp"><div><b class="f">Weekly target</b><p style="margin:2px 0 0;font-size:13px">XP for up to ${Math.min(7, r.target + 2)} sessions a week</p></div><div class="tgt"><button onclick="A.target(${i},-1)" aria-label="Lower target">−</button><span>${r.target} / week</span><button onclick="A.target(${i},1)" aria-label="Raise target">+</button></div></div>`;
@@ -1068,7 +1104,7 @@ function detail() {
     ${acts}
     <div class="cal"><header><button onclick="A.month(-1)" aria-label="Previous month">‹</button>${mn}<button onclick="A.month(1)" aria-label="Next month">›</button></header>
       <div class="days">${["M", "T", "W", "T", "F", "S", "S"].map(x => `<span>${x}</span>`).join("")}${cells}</div><div class="legend">${legend}</div></div>
-    <p class="hint">${T === "q" ? "Clean days count automatically. Log a slip when it happens." : T === "d" ? "Tap a day to cycle: done, rest day, empty. XP is recalculated instantly." : "Tap any day to add or remove a session."}</p></div>`;
+    <p class="hint">${T === "q" ? "Clean days only count once you confirm them. Log a slip when it happens." : T === "d" ? "Tap a day to cycle: done, rest day, empty. XP is recalculated instantly." : "Tap any day to add or remove a session."}</p></div>`;
 }
 function editor() {
   const TY = [["d", "Daily"], ["w", "Weekly"], ["q", "Quit"]], DN = ["M", "T", "W", "T", "F", "S", "S"];

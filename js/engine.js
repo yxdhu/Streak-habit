@@ -125,10 +125,10 @@ function levelInfo(xp, fn) {
 
 /* ---------- state upgrade (additive only, never deletes) ---------- */
 function ensureQuit(S, i, td) {
-  if (S.quit[i] && S.quit[i].r && S.quit[i].r.length) return;
+  if (S.quit[i] && S.quit[i].r && S.quit[i].r.length) { if (S.quit[i].c === undefined) S.quit[i].c = td; return; } /* c = clean days confirmed through; set once so nothing already earned is lost */
   const st = new Set(S.logs[i] || []); let d = td; if (!st.has(d)) d = add(d, -1);
   let n = 0; while (st.has(d)) { n++; d = add(d, -1); }
-  S.quit[i] = { r: [n ? d : td] };
+  S.quit[i] = { r: [n ? d : td], c: td };
 }
 function norm(S, td) {
   td = td || today();
@@ -226,11 +226,12 @@ function wWalk(S, i, td) {
 function qWalk(S, i, td) {
   const R = ((S.quit[i] && S.quit[i].r) || []).filter(d => d <= td).slice().sort();
   if (!R.length) R.push(td);
-  const r = { t: "q", cur: 0, best: 0, total: 0, clean: [], ms: [], slips: R.length - 1, since: R[R.length - 1],
+  const C = S.quit[i] && S.quit[i].c, lim = C && C < td ? C : td; /* clean days only count up to the day you last confirmed */
+  const r = { t: "q", conf: lim, pend: Math.max(0, diff(lim, td)), cur: 0, best: 0, total: 0, clean: [], ms: [], slips: R.length - 1, since: R[R.length - 1],
     first: R[0], runs: [], R, done: false, comeback7: null, comeback30: null };
   let best = 0, broke = false;
   R.forEach((a, k) => {
-    const end = k < R.length - 1 ? add(R[k + 1], -1) : td;
+    const end = k < R.length - 1 ? (add(R[k + 1], -1) < lim ? add(R[k + 1], -1) : lim) : lim;
     let len = 0;
     for (let d = add(a, 1); d <= end; d = add(d, 1)) {
       len++; r.clean.push(d);
@@ -254,6 +255,7 @@ function dayStatus(S, i, d, td) {
     if (!R.length || d < R[0]) return "none";
     if (R.indexOf(d) > 0) return "slip";
     if (R[0] === d) return "none";
+    const C = S.quit[i] && S.quit[i].c; if (C && d > C) return "none";
     return "clean";
   }
   const logs = S.logs[i] || [];
